@@ -105,12 +105,12 @@ void Coil::updateOutput()
                 {
                     if (pulses[j].timeUS > pulses[i].timeUS)
                     {
-                        float temp = pulses[j].timeUS;
+                        auto t = pulses[j].timeUS;
                         pulses[j].timeUS = pulses[i].timeUS;
-                        pulses[i].timeUS = temp;
-                        temp = pulses[j].ontimeUS;
+                        pulses[i].timeUS = t;
+                        auto o = pulses[j].ontimeUS;
                         pulses[j].ontimeUS = pulses[i].ontimeUS;
-                        pulses[i].ontimeUS = temp;
+                        pulses[i].ontimeUS = o;
                     }
                 }
             }
@@ -118,20 +118,41 @@ void Coil::updateOutput()
         for (uint32_t i = 0; i < pulseCount; i++)
         {
             Pulse& pulse = pulses[i];
+            uint32_t ontimeBudgetUS = *maxOntimeUS;
             if (pulse.timeUS < readyForNextUS)
             {
                 // Ontime is too close to previous ontime; merge them together.
                 // Actually, the merge happens in the Output class.
+                // The merged pulse only gets what is left of the max ontime.
+                ontimeBudgetUS -= Branchless::min(mergedOntimeUS, ontimeBudgetUS);
                 // Because of the merge, no ontime offset is required (already
                 // included in previous ontime).
                 pulse.timeUS = lastOntimeEndUS;
                 pulse.ontimeUS -= Branchless::min(*minOntimeUS, pulse.ontimeUS);
             }
+            else
+            {
+                mergedOntimeUS = 0;
+            }
+            pulse.ontimeUS = Branchless::min(pulse.ontimeUS, ontimeBudgetUS);
+            if (pulse.ontimeUS < Output::MIN_TIME_US)
+            {
+                // Too short for the Output class.
+                pulse.ontimeUS = 0;
+            }
+            if (!pulse.ontimeUS && pulse.timeUS == lastOntimeEndUS)
+            {
+                // Nothing left to merge. Keep the min offtime of the previous pulse.
+                continue;
+            }
+            mergedOntimeUS += pulse.ontimeUS;
             readyForNextUS = pulse.timeUS + pulse.ontimeUS;
             pulse.timeUS  -= lastOntimeEndUS;
             out.addPulse(pulse);
             lastOntimeEndUS =  readyForNextUS;
-            readyForNextUS += *minOfftimeUS;
+            // Add the min offtime only after actual ontimes. Otherwise it is only
+            // a source of jitter.
+            readyForNextUS += *minOfftimeUS * (pulse.ontimeUS > 0);
         }
     }
     // Prevent overflow issues. Once the smallest variable is above a

@@ -31,6 +31,8 @@
 class Output
 {
 public:
+    static constexpr uint32_t MIN_TIME_US = 4;
+
     Output();
     virtual ~Output();
     void init(uint32_t timer, void (*ISR)(void));
@@ -124,7 +126,6 @@ private:
     };
     static constexpr uint32_t TIMER_CONFIG_POS = (TIMER_CFG_SPLIT_PAIR | TIMER_CFG_A_PERIODIC | TIMER_CFG_A_ACT_SETCLRTO);
     static constexpr uint32_t TICKS_PER_US = 120;
-    static constexpr uint32_t MIN_TIME_US = 4;
     uint32_t minOffValue = 10;
     uint32_t maxOntimeUS = 100;
     uint32_t timerBase = 0;

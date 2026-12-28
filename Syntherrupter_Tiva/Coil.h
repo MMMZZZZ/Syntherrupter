@@ -92,6 +92,7 @@ private:
     uint32_t num =  0;
     uint32_t readyForNextUS =  0;
     uint32_t lastOntimeEndUS = 0;
+    uint32_t mergedOntimeUS = 0;
     static constexpr uint32_t PULSES_SIZE = 512;
     uint32_t dataIndex = 0;
     Pulse pulses[PULSES_SIZE];
