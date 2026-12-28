@@ -50,10 +50,10 @@ void Nextion::init(uint32_t uartNumber, uint32_t baudRate)
     for (uint32_t i = 0; i < 3; i++)
     {
         // In case Nextion is already running
-        acknowledgeEnabled = false;
+        acknowledgeAvailable = false;
         setVal("bkcmd", 0, NO_EXT);
 
-        sendCmd("rest");
+        sendCmd("rest", true);
 
         // Nextion startup code: 00 00 00 FF FF FF
         if (!acknowledge(0x00, startTimeoutUS))
@@ -69,12 +69,12 @@ void Nextion::init(uint32_t uartNumber, uint32_t baudRate)
         // the return below).
         nxtConnected = true;
 
-        acknowledgeEnabled = true;
+        acknowledgeAvailable = true;
         if (!setVal("bkcmd", 3, NO_EXT))
         {
             // bkcmd for some reason doesn't work (maybe reparse mode is
             // active). Disable its usage.
-            acknowledgeEnabled = false;
+            acknowledgeAvailable = false;
         }
 
         return;
@@ -116,7 +116,7 @@ bool Nextion::sendCmd(const char* cmd)
     UARTFlushRx();
     UARTprintf(cmd);
     UARTwrite(endStr, 3);
-    if (acknowledgeEnabled)
+    if (acknowledgeAvailable && acknowledgeEnabled)
     {
         return acknowledge();
     }
@@ -128,7 +128,7 @@ bool Nextion::sendCmd(const char* cmd, const char* str)
     UARTFlushRx();
     UARTprintf(cmd, str);
     UARTwrite(endStr, 3);
-    if (acknowledgeEnabled)
+    if (acknowledgeAvailable && acknowledgeEnabled)
     {
         return acknowledge();
     }
@@ -140,7 +140,7 @@ bool Nextion::sendCmd(const char* cmd, int32_t val)
     UARTFlushRx();
     UARTprintf(cmd, val);
     UARTwrite(endStr, 3);
-    if (acknowledgeEnabled)
+    if (acknowledgeAvailable && acknowledgeEnabled)
     {
         return acknowledge();
     }
@@ -152,7 +152,7 @@ bool Nextion::sendCmd(const char* cmd, int32_t val1, int32_t val2)
     UARTFlushRx();
     UARTprintf(cmd, val1, val2);
     UARTwrite(endStr, 3);
-    if (acknowledgeEnabled)
+    if (acknowledgeAvailable && acknowledgeEnabled)
     {
         return acknowledge();
     }
@@ -164,7 +164,7 @@ bool Nextion::sendCmd(const char* cmd, const char* str, int32_t val)
     UARTFlushRx();
     UARTprintf(cmd, str, val);
     UARTwrite(endStr, 3);
-    if (acknowledgeEnabled)
+    if (acknowledgeAvailable && acknowledgeEnabled)
     {
         return acknowledge();
     }
@@ -176,7 +176,7 @@ bool Nextion::sendCmd(const char* cmd, int32_t val, const char* str)
     UARTFlushRx();
     UARTprintf(cmd, val, str);
     UARTwrite(endStr, 3);
-    if (acknowledgeEnabled)
+    if (acknowledgeAvailable && acknowledgeEnabled)
     {
         return acknowledge();
     }
@@ -188,7 +188,7 @@ bool Nextion::setTxt(const char* comp, const char* txt)
     UARTFlushRx();
     UARTprintf("%s.txt=\"%s\"", comp, txt);
     UARTwrite(endStr, 3);
-    if (acknowledgeEnabled)
+    if (acknowledgeAvailable && acknowledgeEnabled)
     {
         return acknowledge();
     }
@@ -207,7 +207,7 @@ bool Nextion::setVal(const char* comp, uint32_t val, bool noExt)
         UARTprintf("%s.val=%i", comp, val);
     }
     UARTwrite(endStr, 3);
-    if (acknowledgeEnabled)
+    if (acknowledgeAvailable && acknowledgeEnabled)
     {
         return acknowledge();
     }
@@ -218,7 +218,7 @@ bool Nextion::setPage(const char* page)
 {
     UARTFlushRx();
     sendCmd("page %s", page);
-    if (acknowledgeEnabled)
+    if (acknowledgeAvailable && acknowledgeEnabled)
     {
         return acknowledge();
     }
@@ -229,7 +229,7 @@ bool Nextion::setPage(uint32_t page)
 {
     UARTFlushRx();
     sendCmd("page %i", page);
-    if (acknowledgeEnabled)
+    if (acknowledgeAvailable && acknowledgeEnabled)
     {
         return acknowledge();
     }

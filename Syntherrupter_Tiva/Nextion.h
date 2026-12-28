@@ -47,6 +47,10 @@ public:
     bool setVal(const char* comp, uint32_t val, bool noExt = false);
     bool setPage(const char* page);
     bool setPage(uint32_t page);
+    void setAcknowledge(bool ack)
+    {
+        acknowledgeEnabled = ack;
+    };
     //void flushRx();
     //void printf(const char *pcString, ...);
     void disableStdio();
@@ -64,6 +68,7 @@ public:
     static constexpr uint32_t defaultTimeoutUS =    300000;
     static constexpr uint32_t startTimeoutUS   =    700000;
     static constexpr bool NO_EXT = true;
+    static constexpr bool EXT = false;
 private:
     bool acknowledge(char code = 0x01, uint32_t timeoutUS = defaultTimeoutUS);
 
@@ -104,7 +109,8 @@ private:
     uint32_t baudRate = 0;
     static constexpr uint32_t readDataSize = 100;
     char readData[readDataSize];
-    bool acknowledgeEnabled = false;
+    bool acknowledgeAvailable = false;
+    bool acknowledgeEnabled = true;
     bool nxtConnected = false;
 };
 

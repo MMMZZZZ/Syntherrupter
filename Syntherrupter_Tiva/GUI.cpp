@@ -142,7 +142,7 @@ void GUI::syncAllSettings()
     // especially since there's no easy way to read/restore the tsw
     // state of all components.
     // Luckily, the UI isn't using this functionality at this point.
-    nxt->sendCmd("tsw 255,0");
+    nxt->sendCmd("tsw 255,0", true);
 
     // User 2 ontime and duty are determined by the max coil settings.
     uint32_t allCoilsMaxOntimeUS = 0;
