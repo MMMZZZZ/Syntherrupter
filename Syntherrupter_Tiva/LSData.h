@@ -47,12 +47,12 @@ public:
     {
         return sinf(6.283185307179586e-6f * float(System::getSystemTimeUS()) * lfo.freq) * lfo.amp;
     }
-    uint32_t updateFreq(float pitchOffset)
+    void updateFreq(float pitchOffset)
     {
         float pitch = basePitch + pitchOffset + getLFOVal(pitchLFO);
         frequency = MIDI::getFreq(pitch);
     };
-    float updateVolume(float volumeOffset)
+    void updateVolume(float volumeOffset)
     {
         volume = Branchless::max(0.0f, Branchless::min(1.0f, baseVolume + volumeOffset + getLFOVal(volumeLFO)));
     };

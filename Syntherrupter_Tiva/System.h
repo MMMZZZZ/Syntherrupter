@@ -57,6 +57,14 @@ public:
     {
         return ((timeUS + SysTickValueGet()) % (upper - lower) + lower);
     };
+    static float randf()
+    {
+        return ((timeUS + SysTickValueGet()) & 0x7fff) / (float) 0x8000;
+    };
+    static float randfpm()
+    {
+        return ((timeUS + SysTickValueGet()) & 0xffff) / (float) 0x8000 - 1.0f;
+    };
     static uint32_t getFWVersionNum()
     {
         return fwVersionNum;

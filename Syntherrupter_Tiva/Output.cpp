@@ -101,7 +101,7 @@ uint32_t Output::bufferInsert(Signal& signal)
     /*
      * Prevent fragmentation of the buffer by merging identical states
      * together - as long as those states are ahead of time (readIndex
-     * has not catched up with writeIndex).
+     * has not caught up with writeIndex).
      * This greatly reduces the load of the CPU by minimizing the
      * frequency of the ISRs (each buffer entry causes 1 ISR).
      * The fragmentation happens because Coil::updateOutput always fills

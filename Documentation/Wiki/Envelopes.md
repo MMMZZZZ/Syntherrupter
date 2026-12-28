@@ -1,4 +1,4 @@
-# Build-in Envelopes
+# Built-in Envelopes
 
 [Back to the wiki main page](README.md#readme)
 
@@ -9,8 +9,8 @@ The sound can be selected by the MIDI command "Program Change". In your MIDI sof
 * Program 0 and all unlisted: No envelope. Constant ontime (except for other effects like modulation).
 * Program 1: Roughly like a piano. Attack peaks to 1 (= not exceeding the given ontime)
 * Program 2: Sloooow rise, slow fall. Good for soft background, but too slow for shorter notes. Attack peaks to 1 (= not exceeding the given ontime)
-* Program 3: Like program 1, but with a small step, to make shorter notes more audible. Attack peaks to 1 (= not exceeding the given ontime)
-* Program 4: Twice as fast as program 1. Attack peaks to 1 (= not exceeding the given ontime)
+* Program 3: Like program 2, but with a small step, to make shorter notes more audible. Attack peaks to 1 (= not exceeding the given ontime)
+* Program 4: Twice as fast as program 2. Attack peaks to 1 (= not exceeding the given ontime)
 * Program 5: Forced Staccato. All notes are always short. Attack peaks to 1 (= not exceeding the given ontime)
 * Program 6: Forced Legato. All notes are hold for quite some time. Attack peaks to 1 (= not exceeding the given ontime)
 * Program 7: Like program 2, but with a faster release. Attack peaks to 1 (= not exceeding the given ontime)
