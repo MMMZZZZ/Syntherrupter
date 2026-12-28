@@ -39,6 +39,7 @@ public:
     uint8_t pitchBendRangeCoarse = 0;
     uint8_t fineTuningFine       = 0;
     uint8_t fineTuningCoarse     = 0;
+    uint16_t bank                = 0;
     uint16_t RPN                 = 0x7f7f;
     uint16_t NRPN                = 0x7f7f;
     float coarseTuning           = 0;

@@ -235,6 +235,14 @@ bool MIDI::processBuffer(uint32_t b)
                 {
                     default:
                         break;
+                    case 0x00: // Bank select MSB
+                        channels[channel].bank &= 0x7f;
+                        channels[channel].bank |= c1 << 7;
+                        break;
+                    case 0x20: // Bank select LSB
+                        channels[channel].bank &= ~0x7f;
+                        channels[channel].bank |= c1;
+                        break;
                     case 0x01: // Modulation Wheel
                         channels[channel].modulation = c1 / 127.0f;
                         channels[channel].controllersChanged = true;
@@ -829,7 +837,13 @@ void MIDI::process()
 
                             if (note->number <= 127 && (note->velocity || channel->sustainPedal))
                             {
-                                note->pitch =   float(note->number)
+                                float number = note->number;
+                                // Drum Channel; use mapping to closest note
+                                if (channelNum == 9)
+                                {
+                                    number = drumMapping(note->number);
+                                }
+                                note->pitch =   float(number)
                                               + channel->pitchBend * channel->pitchBendRange
                                               + channel->tuning;
                                 note->frequency = getFreq(note->pitch);
@@ -1072,3 +1086,164 @@ void MIDI::updateToneList()
     coilChange     = false;
     coilPanChanged = false;
 }
+
+// Map the bank and program selection to syntherrupters presets.
+uint8_t programMapping(uint16_t bank, uint8_t program)
+{
+    if (bank == 0x4242)
+    {
+        return program;
+    }
+    else if (bank != 0)
+    {
+        return 0;
+    }
+    uint8_t result = 0;
+    switch (program)
+    {
+    case   0:  // Acoustic Grand Piano
+    case   1:  // Bright Acoustic Piano
+    case   2:  // Electric Grand Piano
+    case   3:  // Honky-tonk Piano
+    case   4:  // Electric Piano 1
+    case   5:  // Electric Piano 2
+    case   6:  // Harpsichord
+    case   7:  // Clavinet
+    case  24:  // Acoustic Guitar (nylon)
+    case  25:  // Acoustic Guitar (steel)
+    case  26:  // Electric Guitar (jazz)
+    case  27:  // Electric Guitar (clean)
+    case  28:  // Electric Guitar (muted)
+    case  29:  // Overdriven Guitar
+    case  30:  // Distortion Guitar
+    case  31:  // Guitar harmonics
+    case  32:  // Acoustic Bass
+    case  33:  // Electric Bass (finger)
+    case  34:  // Electric Bass (pick)
+    case  35:  // Fretless Bass
+    case  36:  // Slap Bass 1
+    case  37:  // Slap Bass 2
+    case  38:  // Synth Bass 1
+    case  39:  // Synth Bass 2
+        result = 10;
+        break;
+
+    case   8:  // Celesta
+    case   9:  // Glockenspiel
+    case  10:  // Music Box
+    case  11:  // Vibraphone
+    case  12:  // Marimba
+    case  13:  // Xylophone
+    case  14:  // Tubular Bells
+    case  15:  // Dulcimer
+    case  45:  // Pizzicato Strings
+    case  46:  // Orchestral Harp
+    case  47:  // Timpani
+    case  55:  // Orchestra Hit
+        result = 19;
+        break;
+
+    case  16:  // Drawbar Organ
+    case  17:  // Percussive Organ
+    case  18:  // Rock Organ
+    case  19:  // Church Organ
+    case  20:  // Reed Organ
+    case  21:  // Accordion
+    case  22:  // Harmonica
+    case  23:  // Tango Accordion
+    case  52:  // Choir Aahs
+    case  53:  // Voice Oohs
+    case  54:  // Synth Voice
+    case  56:  // Trumpet
+    case  57:  // Trombone
+    case  58:  // Tuba
+    case  59:  // Muted Trumpet
+    case  60:  // French Horn
+        result = 0;
+        break;
+
+    case  40:  // Violin
+    case  41:  // Viola
+    case  42:  // Cello
+    case  43:  // Contrabass
+    case  44:  // Tremolo Strings
+    case  48:  // String Ensemble 1
+    case  49:  // String Ensemble 2
+    case  50:  // Synth Strings 1
+    case  51:  // Synth Strings 2
+        result = 3;
+        break;
+
+    case  61:  // Brass Section
+    case  62:  // Synth Brass 1
+    case  63:  // Synth Brass 2
+    case  64:  // Soprano Sax
+    case  65:  // Alto Sax
+    case  66:  // Tenor Sax
+    case  67:  // Baritone Sax
+    case  68:  // Oboe
+    case  69:  // English Horn
+    case  70:  // Bassoon
+    case  71:  // Clarinet
+    case  72:  // Piccolo
+    case  73:  // Flute
+    case  74:  // Recorder
+    case  75:  // Pan Flute
+    case  76:  // Blown Bottle
+    case  77:  // Shakuhachi
+    case  78:  // Whistle
+    case  79:  // Ocarina
+    case  80:  // Lead 1 (square)
+    case  81:  // Lead 2 (sawtooth)
+    case  82:  // Lead 3 (calliope)
+    case  83:  // Lead 4 (chiff)
+    case  84:  // Lead 5 (charang)
+    case  85:  // Lead 6 (voice)
+    case  86:  // Lead 7 (fifths)
+    case  87:  // Lead 8 (bass + lead)
+    case  88:  // Pad 1 (new age)
+    case  89:  // Pad 2 (warm)
+    case  90:  // Pad 3 (polysynth)
+    case  91:  // Pad 4 (choir)
+    case  92:  // Pad 5 (bowed)
+    case  93:  // Pad 6 (metallic)
+    case  94:  // Pad 7 (halo)
+    case  95:  // Pad 8 (sweep)
+    case  96:  // FX 1 (rain)
+    case  97:  // FX 2 (soundtrack)
+    case  98:  // FX 3 (crystal)
+    case  99:  // FX 4 (atmosphere)
+    case 100:  // FX 5 (brightness)
+    case 101:  // FX 6 (goblins)
+    case 102:  // FX 7 (echoes)
+    case 103:  // FX 8 (sci-fi)
+    case 104:  // Sitar
+    case 105:  // Banjo
+    case 106:  // Shamisen
+    case 107:  // Koto
+    case 108:  // Kalimba
+    case 109:  // Bag pipe
+    case 110:  // Fiddle
+    case 111:  // Shanai
+    case 112:  // Tinkle Bell
+    case 113:  // Agogo
+    case 114:  // Steel Drums
+    case 115:  // Woodblock
+    case 116:  // Taiko Drum
+    case 117:  // Melodic Tom
+    case 118:  // Synth Drum
+    case 119:  // Reverse Cymbal
+    case 120:  // Guitar Fret Noise
+    case 121:  // Breath Noise
+    case 122:  // Seashore
+    case 123:  // Bird Tweet
+    case 124:  // Telephone Ring
+    case 125:  // Helicopter
+    case 126:  // Applause
+    case 127:  // Gunshot
+        result = 0;
+        break;
+    };
+    return result;
+};
+

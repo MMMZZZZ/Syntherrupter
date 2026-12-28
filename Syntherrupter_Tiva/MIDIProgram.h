@@ -73,6 +73,7 @@ public:
         }
         return true;
     }
+
 private:
     float coefficient[DATA_POINTS];
     float amplitudeDiff[DATA_POINTS];

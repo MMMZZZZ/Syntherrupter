@@ -180,6 +180,23 @@ private:
             return freq;
         }
     };
+    static inline uint8_t drumMapping(uint8_t drum)
+    {
+        static constexpr uint8_t MAPPING[] = {
+                0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  // Drum numbers   0 to  11
+                0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  // Drum numbers  12 to  23
+                0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0, 31,  // Drum numbers  24 to  35
+               33, 84, 50, 66, 52, 40, 78, 43, 74, 45, 81, 48,  // Drum numbers  36 to  47
+               52, 85, 55, 82, 86, 79, 78, 88, 82, 86, 74, 81,  // Drum numbers  48 to  59
+               62, 57, 53, 55, 48, 60, 55, 84, 79, 77, 81, 84,  // Drum numbers  60 to  71
+               81, 74, 70, 86, 88, 84, 67, 72, 93, 98,  0,  0,  // Drum numbers  72 to  83
+                0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  // Drum numbers  84 to  95
+                0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  // Drum numbers  96 to 107
+                0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  // Drum numbers 108 to 119
+                0,  0,  0,  0,  0,  0,  0,  0                   // Drum numbers 120 to 127
+        };
+        return MAPPING[drum];
+    };
 
     static float freqTable[128];
 
