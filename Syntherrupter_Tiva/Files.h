@@ -11,6 +11,7 @@
 
 #include "stdbool.h"
 #include "stdint.h"
+#include "string.h"
 #include "InterrupterConfig.h"
 #include "System.h"
 #include "SD Card/SD.h"
@@ -21,44 +22,60 @@
 class Files
 {
 public:
-    static constexpr uint32_t FILES_COUNT_MAX = 200;
-    static constexpr uint32_t NAME_LEN_MAX = 64;
-    static constexpr uint32_t EXT_LEN_MAX = 6;
+    static constexpr int32_t FILES_COUNT_MAX = 200;
+    static constexpr int32_t STEM_LEN_MAX    = 64;
+    static constexpr int32_t EXT_LEN_MAX     = 8;
     struct File {
-        uint32_t parent;
-        char name[NAME_LEN_MAX];
+        int32_t parent;
+        char stem[STEM_LEN_MAX];
         char extension[EXT_LEN_MAX];
     };
 
     Files();
     virtual ~Files();
     static void init();
-    static uint32_t loadSorted(bool descending = false, bool sortByDate = false, bool sortByFullPath = false, bool includeSubdirs = false, bool includeDirs = false, bool mixFoldersFiles = false);
-    static uint32_t getFileCount()
+    static int32_t loadSorted(
+            bool descending = false,
+            bool sortByDate = false,
+            bool sortByFullPath = false,
+            bool sortUseCreationDate = false,
+            bool includeSubdirs = false,
+            bool includeDirs = false,
+            bool mixFoldersFiles = false
+            );
+    static void setFileNum(int32_t fileNum);
+    static int32_t getFileNum()
+    {
+        return fileNum;
+    };
+    static int32_t getFileCount()
     {
         return fileCount;
     };
-    static const char* getFileName(uint32_t fileNum)
+    static char* getFileStem()
     {
-        if (fileNum < fileCount)
-        {
-            return fileList[fileNum].name;
-        }
-        else
+        if (fileNum < 0)
         {
             return 0;
         }
+        return fileList[fileNum].stem;
     };
-    static void open(uint32_t fileNum)
+    static char* getFileExtension()
     {
-        if (fileNum < fileCount)
+        if (fileNum < 0)
         {
-            auto f = sd.open(fileList[fileNum].name);
-            player.open(f);
+            return 0;
         }
+        return fileList[fileNum].extension;
     };
+    static void open();
     static void play()
     {
+        // Make sure a file is open. This is not perfect but good enough.
+        if (!player.positionTicks())
+        {
+            open();
+        }
         player.play();
     };
     static void pause()
@@ -71,26 +88,6 @@ public:
     };
     static void update()
     {
-        switch (playerStatus)
-        {
-        case 1:
-            play();
-            break;
-        case 2:
-            pause();
-            break;
-        case 3:
-            stop();
-            break;
-        case 4:
-        {
-            uint32_t num = 0;
-            stop();
-            open(num);
-            break;
-        }
-        }
-        playerStatus = 0;
         player.tick();
     };
 private:
@@ -98,8 +95,11 @@ private:
     static MidiPlayer player;
     static bool available;
     static struct File fileList[FILES_COUNT_MAX];
-    static uint32_t fileCount;
+    static int32_t fileNum;
+    static int32_t fileCount;
     static uint32_t playerStatus;
+    static constexpr uint32_t FILE_PATH_LEN_MAX = 256;
+    static char currentFilePath[FILE_PATH_LEN_MAX];
 };
 
 

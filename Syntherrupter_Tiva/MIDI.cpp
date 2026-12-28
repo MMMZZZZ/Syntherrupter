@@ -649,13 +649,14 @@ bool MIDI::processBuffer(uint32_t b)
                         sysexMsg.newMsg    = 2;
 
                         // This is not nice, I know.
+                        // If no buffer is set explicitly, assume it goes to the display.
+                        sysexMsg.origin = 0;
                         if (buffer == &midiUart.rxBuffer)
                         {
                             sysexMsg.origin = &midiUart;
                         }
-                        else
+                        else if (buffer == &usbUart.rxBuffer)
                         {
-                            // Use the USB UART as default
                             sysexMsg.origin = &usbUart;
                         }
 

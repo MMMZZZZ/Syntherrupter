@@ -20,6 +20,7 @@
 #include "Simple.h"
 #include "MIDI.h"
 #include "LightSaber.h"
+#include "Files.h"
 #include "EEPROMSettings.h"
 #include "SysexMsg.h"
 

@@ -158,7 +158,8 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 * [`0x20-0x3f`: Common mode parameters](#0x20-0x3f-common-mode-parameters). Things like ontime, which are to some extend required by all modes. 
 * [`0x40-0x5f`: Simple mode parameters](#0x40-0x5f-simple-mode-parameters). Control specific properties of Simple mode.
 * [`0x60-0x7f`: MIDI Live mode parameters](#0x60-0x7f-midi-live-mode-parameters). Control specific properties of MIDI Live mode.
-* [`0x100-0x10f`: Lightsaber mode parameters](#0x100-0x10f-lightsaber-mode-parameters). Control specific properties of Lightsaber mode.
+* [`0x100-0x11f`: Lightsaber mode parameters](#0x100-0x11f-lightsaber-mode-parameters). Control specific properties of Lightsaber mode.
+* [`0x120-0x13f`: MIDI File mode parameters](#0x120-0x13f-midi-file-mode-parameters). Control specific properties of MIDI File mode.
 * `0x200-0x3ff`: Settings
 	* [`0x200-0x21f`: Device control commands](#0x200-0x21f-device-control-commands)
 	* [`0x220-0x23f`: UI settings](#0x220-0x23f-ui-settings)
@@ -166,7 +167,7 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 	* [`0x260-0x27f`: Coil settings](#0x260-0x27f-coil-settings)
 	* [`0x300-0x31f`: Envelope settings](#0x300-0x31f-envelope-settings)
 	
-#### `0x01-0x1f`: System commands
+#### `0x01-0x1f`: System Commands
 
 * `0x01`: Response to request
 	* Target MSB: Target MSB that has been requested.
@@ -189,12 +190,12 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 		* [2]: Last parameter number LSB (optional)
 		* [3]: Last parameter number MSB (optional)
 
-#### `0x20-0x3f`: Common mode parameters
+#### `0x20-0x3f`: Common Mode Parameters
 
 * `0x20`: [NF] Mode Enable
 	* Target MSB: uint, target mode
-		* 1: Simple Mode
-		* 2: MIDI Live Mode
+		* 1: Simple mode
+		* 2: MIDI Live mode
 		* 3: Lightsaber mode
 	* Target LSB: Reserved.
 	* Value: int32
@@ -202,8 +203,8 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 		* 1: Enable mode
 * `0x21`: Ontime
 	* Target MSB: uint, target mode
-		* 1: Simple Mode
-		* 2: MIDI Live Mode
+		* 1: Simple mode
+		* 2: MIDI Live mode
 		* 3: Lightsaber mode
 	* Target LSB: uint, target coil
 		* 0-5. Limited by your firmware if you flashed a binary for less outputs.
@@ -211,8 +212,8 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 		* Default: 0
 * `0x22`: Duty cycle
 	* Target MSB: uint, target mode
-		* 1: Simple Mode
-		* 2: MIDI Live Mode
+		* 1: Simple mode
+		* 2: MIDI Live mode
 		* 3: [NS] Lightsaber mode
 	* Target LSB: uint, target coil
 		* 0-5. Limited by your firmware if you flashed a binary for less outputs.
@@ -220,19 +221,19 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 		* Default: 0
 * `0x23`: BPS
 	* Target MSB: uint, target mode
-		* 1: Simple Mode
+		* 1: Simple mode
 	* Target LSB: uint, target coil
 		* 0-5. Limited by your firmware if you flashed a binary for less outputs.
 	* Value: int32, BPS in Hz
 		* Default: 0
 * `0x24`: Period
 	* Target MSB: uint, target mode
-		* 1: Simple Mode
+		* 1: Simple mode
 	* Target LSB: uint, target coil
 		* 0-5. Limited by your firmware if you flashed a binary for less outputs.
 	* Value: int32, period in us
 
-#### `0x40-0x5f`: Simple mode parameters
+#### `0x40-0x5f`: Simple Mode Parameters
 
 * `0x40`: Ontime Filter Factor
 	* Target MSB: Reserved.
@@ -259,7 +260,7 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 	* Value: int32, factor value in 1/1000
 		* Default: 5000 (5.0)
 
-#### `0x60-0x7f`: MIDI Live mode parameters
+#### `0x60-0x7f`: MIDI Live Mode Parameters
 
 * `0x60`: MIDI Channels assigned to Coil
 	* Target MSB: Reserved.
@@ -314,7 +315,7 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 	* Target LSB: Reserved.
 	* Value: int32, Beats per minute.
 
-#### `0x100-0x10f`: Lightsaber mode parameters
+#### `0x100-0x11f`: Lightsaber Mode Parameters
 
 * `0x100`: Assigned Lightsabers
 	* Target MSB: Reserved.
@@ -328,7 +329,76 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 	* Value: int32
 		* 0-4: New ID for the connected ESP8266.  Will be remembered by the ESP8266.
 
-#### `0x200-0x21f`: Device control commands
+#### `0x120-0x13f`: MIDI File Mode Parameters
+
+* `0x120`: [NF] Select File or Directory
+	* Target MSB: Reserved.
+	* Target LSB: Reserved.
+	* Value: int32, index in the current list of files. See Create List of Files / Directories. 
+
+* `0x121`: [RO] Name of Selected File / Directory
+	* Target MSB: uint, char group position within target string. 
+		* 0-63.  No wildcard.
+	* Target LSB: uint
+		* 0: [NS] Full path of parent directory
+		* 1: File / directory name excluding extension
+		* 2: File extension (always empty for a directory)
+		* 127: Full path including file / directory name and file extension. Concatenation of the individual options. 
+	* Value: char[4]
+
+* `0x122`: [WO] Create List of Files / Directories (Clears Current Selection)
+	* Target MSB: Reserved.
+	* Target LSB: Reserved.
+	* Value: bf7
+		* Bit 0: Sort order
+			* `0`: ascending (default)
+			* `1`: [NS] descending
+		* Bit 1: Sort criteria
+			* `0`: Sort by name (according to options below) (default)
+			* `1`: [NS] Sort by date (then by name)
+		* Bit 2: Name sorting options
+			* `0`: Sort by file name (default)
+			* `1`: [NS] Sort by full path including file name
+		* Bit 3: [NS] Date sorting options
+			* `0`: Use file modification date (default)
+			* `1`: Use file creation date when sorting by date
+		* Bit 4: Include content of subdirectories
+			* `0`: No. Only files and folders of the current directory (default)
+			* `1`: [NS] Yes. Recursively go through all subfolders as well. 
+		* Bit 5: Include directories in list
+			* `0`: No. Only files are included in the generated list (default)
+			* `1`: [NS] Yes. Files and folders are included. 
+		* Bit 6: [NS] Folder sorting options
+			* `0`: Folders are sorted separately of the files ('Windows style') (default)
+			* `1`: Folders appear among the files ('macOS style')
+
+* `0x123`: [RO][NF] Number of Files / Directories
+	* Target MSB: Reserved. 
+	* Target LSB: Reserved.
+	* Value: i32, Number of files / directories in the current list. See Create List of FIles / Directories. 
+
+* `0x124`: [WO][NF] Playback Control for Selected File
+	* Target MSB: Reserved.
+	* Target LSB: Reserved.
+	* Value: int32
+		* `0`: Pause playback
+		* `1`: Resume playback
+
+* `0x125`: Playback Position
+	* Target MSB: Reserved.
+	* Target LSB: uint, position unit
+		* `0`: Bars, absolute number
+		* `1`: Bars, relative position (in 1 / 1'000'000'000 of total bar count)
+		* `2`: Time, absolute, excluding Playback Speed factor (in 1 / 1000 second)
+		* `3`: Time, relative position, excluding Playback Speed factor (in 1 / 1'000'000'000 of total playback time)
+	* Value: int32, Position. Currently only position 0 is supported (restart from the beginning of the file). 
+
+* `0x126`: [NS] Playback Speed Factor
+	* Target MSB: Reserved.
+	* Target LSB: Reserved.
+	* Value: int32, speed in 1 / 1000 (3000 = triple speed, 500 = half speed)
+
+#### `0x200-0x21f`: Device Control Commands
 
 * `0x200`: [EE] [NF] EEPROM Update Mode
 	* Target MSB: Reserved.
@@ -368,7 +438,7 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 		* 1: USB serial
 		* 3: ESP port
 		* 4: Nextion port
-	* Target LSB: Serial port to connect to MSB port (passthrough or loopback if LSB=MSB). Passthrough and looback mode disable all other functions of Syntherrupter. A hard reset or powercycle is required to exit this mode. 
+	* Target LSB: Serial port to connect to MSB port (passthrough or loopback if LSB=MSB). Passthrough and looback mode disable all other functions of Syntherrupter. A hard reset using the reset pin or powercycle is required to exit this mode. Syntherrupter will not be able to respond to any Sysex command anymore. 
 		* 0: [NS] Standalone port, no loopback or passthrough. 
 		* 1: USB serial
 		* 3: ESP port
@@ -376,8 +446,16 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 	* Value: [NS] int32, baudrate of selected serial port(s). Current implementation works with any baudrate up to 512kbaud/s. 
 		* 0: Disable Port
 		* Default: 115200 but depends on port. 
+* `0x206`: [NS] Target Port for Sysex Responses
+	* Target MSB: Reserved. 
+	* Target LSB: Reserved.
+	* Value: i32, target port. See System Commands.
+		* 0: Auto-select (reply on the port the request came from) (default)
+		* 1: USB Serial
+		* 2: MIDI Serial
+		* 4: [NS] Nextion display
 
-#### `0x220-0x23f`: UI settings
+#### `0x220-0x23f`: UI Settings
 
 * `0x220`: [EE] Display brightness
 	* Target MSB: Reserved.
@@ -426,7 +504,7 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 		* 1: [NS] Force update, if possible, update all outdated values. Does not affect current update mode. 
 		* 2: Auto (default), if possible, sysex commands do immediately update the Nextion data. 
 
-#### `0x240-0x25f`: User settings
+#### `0x240-0x25f`: User Settings
 
 * `0x240`: [EE] User Name
 	* Target MSB: uint, char group position within target string. When setting char group 0 the string will be deleted (set to `\x00`). Hence the null-termination does not need to be sent explicitly. 
@@ -456,7 +534,7 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 		* 0-2. No wildcard.
 	* Value: int32, BPS in Hz
 
-#### `0x260-0x27f`: Coil settings
+#### `0x260-0x27f`: Coil Settings
 
 * `0x260`: [EE] Coil Max Ontime
 	* Target MSB: Reserved.
@@ -510,7 +588,7 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 	* Target LSB: uint, target coil
 	* Read value: int32, duty cycle of the output signal in 1/1000.
 
-#### `0x300-0x31f`: Envelope settings
+#### `0x300-0x31f`: Envelope Settings
 
 * `0x300`: [EE] [NF] Envelope Next Step
 	* Target MSB: uint, program number

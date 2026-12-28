@@ -82,7 +82,15 @@ void MidiPlayer::play()
 void MidiPlayer::pause()
 {
     if (_state == MIDI_STATE_PLAYING)
+    {
         _state = MIDI_STATE_PAUSED;
+        // All-notes-off on all channels
+        for (uint8_t ch = 0; ch < 16; ch++) {
+            _writeByte(0xB0 | ch);
+            _writeByte(0x78); // All Sounds Off
+            _writeByte(0);
+        }
+    }
 }
 
 void MidiPlayer::stop()
@@ -103,10 +111,16 @@ void MidiPlayer::stop()
     // Re-read first delta times
     _scanTrackOffsets();
 
-    // All-notes-off on all channels
+    // All-sounds-off on all channels
     for (uint8_t ch = 0; ch < 16; ch++) {
         _writeByte(0xB0 | ch);
-        _writeByte(123); // All Notes Off
+        _writeByte(0x78); // All Sounds Off
+        _writeByte(0);
+    }
+    // Reset Controllers
+    for (uint8_t ch = 0; ch < 16; ch++) {
+        _writeByte(0xB0 | ch);
+        _writeByte(0x79); // Reset Controllers
         _writeByte(0);
     }
 }

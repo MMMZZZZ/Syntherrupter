@@ -89,6 +89,20 @@ bool Sysex::checkSysex(SysexMsg& msg)
             }
             break;
 
+        case 0x0121:
+            if (msg.targetLSB == 1 || msg.targetLSB == 2) // Future: (msg.targetLSB <= 2 || msg.targetLSB == WILDCARD)
+            {
+                lsbOk = true;
+            }
+            break;
+
+        case 0x0125:
+            if (msg.targetLSB <= 3) // Future: (msg.targetLSB <= 2 || msg.targetLSB == WILDCARD)
+            {
+                lsbOk = true;
+            }
+            break;
+
         case 0x0066:
         case 0x0067:
         case 0x0068:
@@ -96,6 +110,11 @@ bool Sysex::checkSysex(SysexMsg& msg)
         case 0x007f:
         case 0x0020:
         case 0x0101:
+        case 0x0120:
+        case 0x0122:
+        case 0x0123:
+        case 0x0124:
+        case 0x0126:
         case 0x0200:
         case 0x0201:
         case 0x0202:
@@ -212,11 +231,28 @@ bool Sysex::checkSysex(SysexMsg& msg)
                 msbOk = true;
             }
             break;
+        case 0x0121:
+            if (msg.targetLSB == 2 && msg.targetMSB < (Files::EXT_LEN_MAX / 4))
+            {
+                msbOk = true;
+            }
+            else if (msg.targetMSB < (Files::STEM_LEN_MAX / 4))
+            {
+                msbOk = true;
+            }
+
+            break;
         case 0x0066:
         case 0x0067:
         case 0x0068:
         case 0x0069:
         case 0x007f:
+        case 0x0120:
+        case 0x0122:
+        case 0x0123:
+        case 0x0124:
+        case 0x0125:
+        case 0x0126:
         case 0x0200:
         case 0x0201:
         case 0x0202:
@@ -1184,6 +1220,109 @@ void Sysex::processSysex()
             }
             break;
 
+        case 0x0120: // ()(), i32 select active file by index in the current list.
+            if (reading)
+            {
+                msg.value.i32 = Files::getFileNum();
+            }
+            else
+            {
+                Files::setFileNum(msg.value.i32);
+            }
+            break;
+        case 0x0121: // [msb=char group](lsb=path part, 0=full parent, 1=file stem, 2=file extension), char[4]
+            if (reading)
+            {
+                char* str;
+                if (msg.targetLSB == 1)
+                {
+                    str = Files::getFileStem();
+                }
+                else if (msg.targetLSB == 2)
+                {
+                    str = Files::getFileExtension();
+                }
+                memcpy(msg.value.chr, &(str[msg.targetMSB * 4]), 4);
+                if (!msg.origin && GUI::getAcceptsData() && uiUpdateMode == 2)
+                {
+                    // Disable acknowledge handling because it conflicts with other sysex
+                    // commands sent by the display in this context.
+                    // TODO: Find a better way of handling this.
+                    nxt->setAcknowledge(false);
+                    nxt->setTxt("MIDI_File.sFilename", str);
+                    nxt->setAcknowledge(true);
+                }
+                sendSysex();
+            }
+            break;
+        case 0x0122: // ()(), bf32 Create list of files
+            if (reading)
+            {
+                ;
+            }
+            else
+            {
+                Files::loadSorted(
+                        msg.value.ui32 & 0b0000001,
+                        msg.value.ui32 & 0b0000010,
+                        msg.value.ui32 & 0b0000100,
+                        msg.value.ui32 & 0b0001000,
+                        msg.value.ui32 & 0b0010000,
+                        msg.value.ui32 & 0b0100000,
+                        msg.value.ui32 & 0b1000000
+                );
+            }
+            break;
+        case 0x0123: // ()(), Number of files / directories in the current list of files
+            if (reading)
+            {
+                msg.value.i32 = Files::getFileCount();
+                if (!msg.origin && GUI::getAcceptsData() && uiUpdateMode == 2)
+                {
+                    // Disable acknowledge handling because it conflicts with other sysex
+                    // commands sent by the display in this context.
+                    // TODO: Find a better way of handling this.
+                    nxt->setAcknowledge(false);
+                    nxt->sendCmd("MIDI_File.fileCount.val=%i", msg.value.i32);
+                    nxt->setAcknowledge(true);
+                }
+                sendSysex();
+            }
+            break;
+        case 0x0124: // ()(), i32 Playback control
+            if (reading)
+            {
+                ;
+            }
+            else
+            {
+                if (msg.value.ui32 == 0)
+                {
+                    Files::pause();
+                }
+                else if (msg.value.ui32 == 1)
+                {
+                    Files::play();
+                }
+            }
+            break;
+        case 0x2125:
+            msg.value.ui32 = msg.value.f32;
+        case 0x0125: // ()(), i32 Playback position of current file. Currently only 0 (beginning of file) supported.
+            if (reading)
+            {
+                ;
+            }
+            else
+            {
+                if (!msg.value.ui32)
+                {
+                    Files::stop();
+                    Files::play();
+                }
+            }
+            break;
+
         case 0x0200: // ()(), i32 EEPROM update mode, 0=manual, 1=force update, 2=auto (after each sysex command), 3=discard (reload), other=reserved.
             if (reading)
             {
@@ -2018,11 +2157,15 @@ void Sysex::processSysex()
 void Sysex::sendSysex()
 {
     /*
-     * Sends the current (sysex) msg to the uart it came from.
+     * Sends the current (sysex) msg to the uart it came from - if available.
      */
 
-    // For a complete documentation of the encoding see wiki.
+    if (!msg.origin)
+    {
+        return;
+    }
 
+    // For a complete documentation of the encoding see wiki.
 
     if (readSupportOnly)
     {
