@@ -109,20 +109,20 @@ bool MIDI::processBuffer(uint32_t b)
 
     c1 = buffer->read();
 
+    if (0xf8 <= c1)
+    {
+        // System real time messages can occur anywhere, even within other
+        // messages, and must not affect them.
+        return false;
+    }
+
     if (c1 & 0b10000000) // The first byte of a MIDI Command starts with a 1. Following bytes start with a 0.
     {
-        if (0xf8 <= c1)
-        {
-            // System real time messages do not affect the running status.
-        }
-        else
-        {
-            // Lower 4 bits are channel.
-            channel = c1 & 0x0f;
+        // Lower 4 bits are channel.
+        channel = c1 & 0x0f;
 
-            // Save running status
-            midiStatus = c1;
-        }
+        // Save running status
+        midiStatus = c1;
         dataBytes = 0;
     }
     else
