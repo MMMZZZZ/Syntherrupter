@@ -34,12 +34,13 @@ void Coil::init(uint32_t coilNum)
 
     // Correctly apply the settings already loaded by EEPROMSettings
     setMaxDutyPerm(*maxDutyPerm);
-    setMaxOntimeUS(*maxOntimeUS);
-    setMinOfftimeUS(*minOfftimeUS);
-    setMinOntimeUS(*minOntimeUS);
+    // Buffer duration and min offtime first because they limit the max ontime.
     // yeah the next one is static (thus needs to run only once)
     // buuut having it here is easier and doesn't hurt.
     setBufferDurationUS(*bufferDurationUS);
+    setMinOfftimeUS(*minOfftimeUS);
+    setMaxOntimeUS(*maxOntimeUS);
+    setMinOntimeUS(*minOntimeUS);
 }
 
 void Coil::setMaxDutyPerm(uint32_t dutyPerm)
@@ -50,6 +51,10 @@ void Coil::setMaxDutyPerm(uint32_t dutyPerm)
 
 void Coil::setMaxOntimeUS(uint32_t ontimeUS)
 {
+    // Ontime and min offtime have to fit into the buffer (see Coil.h).
+    uint32_t limitUS = *bufferDurationUS - Branchless::min(*minOfftimeUS, *bufferDurationUS);
+    ontimeUS = Branchless::min(ontimeUS, limitUS);
+
     out.setMaxOntimeUS(ontimeUS);
     toneList.setMaxOntimeUS(ontimeUS);
     *(this->maxOntimeUS) = ontimeUS;
@@ -57,7 +62,9 @@ void Coil::setMaxOntimeUS(uint32_t ontimeUS)
 
 void Coil::setMinOfftimeUS(uint32_t offtimeUS)
 {
-    *minOfftimeUS = offtimeUS;
+    *minOfftimeUS = Branchless::min(offtimeUS, MAX_MIN_OFFTIME_US);
+    // Reduce the max ontime if it's too long for the new offtime (see Coil.h).
+    setMaxOntimeUS(*maxOntimeUS);
 }
 
 void Coil::setMinOntimeUS(uint32_t ontimeUS)
@@ -68,8 +75,13 @@ void Coil::setMinOntimeUS(uint32_t ontimeUS)
 
 void Coil::setBufferDurationUS(uint32_t bufferDurationUS)
 {
-    *Coil::bufferDurationUS = bufferDurationUS;
+    *Coil::bufferDurationUS = Branchless::max(bufferDurationUS, MIN_BUFFER_DURATION_US);
     Output::setMaxPeriodUS(Branchless::min((*Coil::bufferDurationUS) / 2u, 1000u));
+    for (uint32_t coil = 0; coil < COIL_COUNT; coil++)
+    {
+        // Reduce the max ontime if it's too long for the new buffer (see Coil.h).
+        allCoils[coil].setMaxOntimeUS(*allCoils[coil].maxOntimeUS);
+    }
 }
 
 void Coil::updateData()
@@ -85,7 +97,9 @@ void Coil::updateData()
 
 void Coil::updateOutput()
 {
-    uint32_t currentWindowUS = out.lastFiredUS + *bufferDurationUS;
+    // Start counting at the end of the running signal. That's when the next ontime
+    // may start, and it needs the full buffer duration (see Coil.h).
+    uint32_t currentWindowUS = out.lastFiredUS + out.lastLoadUS + *bufferDurationUS;
     if (readyForNextUS < currentWindowUS || !out.isActive())
     {
         // Load all pulses for this output. They'll be unsorted
@@ -140,19 +154,19 @@ void Coil::updateOutput()
                 // Too short for the Output class.
                 pulse.ontimeUS = 0;
             }
-            if (!pulse.ontimeUS && pulse.timeUS == lastOntimeEndUS)
+            pulse.timeUS -= lastOntimeEndUS;
+            // Drops the ontime if the previous one can't be extended anymore.
+            out.addPulse(pulse);
+            if (!pulse.timeUS && !pulse.ontimeUS)
             {
-                // Nothing left to merge. Keep the min offtime of the previous pulse.
+                // Nothing was added. Keep the min offtime of the previous pulse.
                 continue;
             }
-            mergedOntimeUS += pulse.ontimeUS;
-            readyForNextUS = pulse.timeUS + pulse.ontimeUS;
-            pulse.timeUS  -= lastOntimeEndUS;
-            out.addPulse(pulse);
-            lastOntimeEndUS =  readyForNextUS;
+            mergedOntimeUS  += pulse.ontimeUS;
+            lastOntimeEndUS += pulse.timeUS + pulse.ontimeUS;
             // Add the min offtime only after actual ontimes. Otherwise it is only
             // a source of jitter.
-            readyForNextUS += *minOfftimeUS * (pulse.ontimeUS > 0);
+            readyForNextUS = lastOntimeEndUS + *minOfftimeUS * (pulse.ontimeUS > 0);
         }
     }
     // Prevent overflow issues. Once the smallest variable is above a

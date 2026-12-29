@@ -22,6 +22,10 @@
 class Coil
 {
 public:
+    // The buffer must always be longer than the min offtime, see setMaxOntimeUS.
+    static constexpr uint32_t MAX_MIN_OFFTIME_US     = 1000;
+    static constexpr uint32_t MIN_BUFFER_DURATION_US = 2000;
+
     Coil();
     virtual ~Coil();
     void init(uint32_t coilNum);
@@ -31,11 +35,21 @@ public:
     {
         return *maxDutyPerm;
     };
+
+    /*
+     * Max ontime, min offtime and buffer duration depend on each other:
+     *     maxOntimeUS + minOfftimeUS <= bufferDurationUS
+     * All pulses that could be merged into an ontime must be known before it
+     * starts. Hence an ontime and its min offtime have to fit into the buffer.
+     * setMaxOntimeUS enforces this by reducing the max ontime if necessary.
+     * setMinOfftimeUS and setBufferDurationUS call it to apply the new limit.
+     */
     void setMaxOntimeUS(uint32_t ontimeUS);
     uint32_t getMaxOntimeUS()
     {
         return *maxOntimeUS;
     };
+    // Limited to MAX_MIN_OFFTIME_US. May reduce the max ontime, see setMaxOntimeUS.
     void setMinOfftimeUS(uint32_t offtimeUS);
     uint32_t getMinOfftimeUS()
     {
@@ -55,6 +69,8 @@ public:
     LightSaber lightsaber;
 
     static Coil allCoils[COIL_COUNT];
+    // At least MIN_BUFFER_DURATION_US. May reduce the max ontime of all coils,
+    // see setMaxOntimeUS.
     static void setBufferDurationUS(uint32_t bufferTimeUS);
     static uint32_t getBufferDurationUS()
     {

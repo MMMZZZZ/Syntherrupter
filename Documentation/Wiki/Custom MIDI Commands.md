@@ -559,6 +559,7 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 	* Target LSB: uint, target coil
 		* 0-5. Limited by your firmware if you flashed a binary for less outputs.
 	* Value: int32, offtime in us
+		* 0-1000. Higher values are limited to 1000.
 		* Default: 10
 * `0x264`: [EE] [NF] Coil Max MIDI Voices
 	* Target MSB: Reserved.
@@ -577,7 +578,8 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 	* Target MSB: Reserved.
 	* Target LSB: Reserved.
 	* Value: int32
-		* 1000-100000: Duration of the output buffer in us. Same for all coils.
+		* 2000-100000: Duration of the output buffer in us. Same for all coils.
+		* Coil Max Ontime (`0x260`) is reduced if Max Ontime + Min Offtime don't fit into the buffer.
 		* Default: 5000
 * `0x267`: [NF] [RO] Active Tones
 	* Target MSB: Reserved.

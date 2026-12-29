@@ -45,12 +45,11 @@ public:
     };
     void ISR()
     {
-        TimerIntClear(timerBase, TIMER_TIMA_TIMEOUT);
-
         lastFiredUS += lastLoadUS;
 
         if (readIndex == writeIndex)
         {
+            TimerIntClear(timerBase, TIMER_TIMA_TIMEOUT);
             TimerDisable(timerBase, TIMER_A);
             TimerActionSet(TIMER_CFG_A_ACT_CLRSETTO);
             TimerActionSet(TIMER_CFG_A_ACT_NONE);
@@ -59,26 +58,47 @@ public:
         }
         else
         {
-            TimerActionSet(TIMER_CFG_A_ACT_SETCLRTO * buffer[readIndex].state);
             lastLoadUS = buffer[readIndex].load;
 
             /*
-             * The duration of the ISR adds to the load value and hence
-             * influences the signal period. Dynamic profiling (measure the
-             * runtime of the ISR each time and substract the last runtime)
-             * sounds like the most exact way of doing it but actually causes
-             * more jitter than a constant value.
-             * Disadvantage: this needs careful profiling every time the ISR
-             * changes. It also means that the debug-build (no optimizations)
-             * will be off by a bit (since it's ISR is slower) but that doesn't
-             * really matter.
+             * The runtime of the ISR is deliberately not compensated:
+             *  - The time from the time-out to this point (about 1us) adds to
+             *    each signal. Hence all notes are flat by a few cents.
+             *  - The output is switched on shortly after this point but switched
+             *    off exactly at the time-out. Hence ontimes are about 0.5us
+             *    shorter than requested.
+             * These two errors would need different corrections; a constant
+             * subtracted from every load improves the pitch but shortens the
+             * ontimes further. The right values also depend on the compiled code
+             * and would need careful profiling every time the ISR changes.
+             * Without correction the errors are small and always on the safe
+             * side: ontimes never get too long and offtimes never too short.
              */
-            TimerLoadSet(timerBase, TIMER_A, lastLoadUS * TICKS_PER_US - 180);
+            TimerLoadSet(timerBase, TIMER_A, lastLoadUS * TICKS_PER_US);
+
+            /*
+             * If this ISR was delayed, the timer may have timed out again with
+             * the previous (short) load. Hence clear the interrupt and set the
+             * output only once the new load is active. Otherwise that time-out
+             * could skip a signal, cut the ontime short or keep the output on.
+             * Don't clear the interrupt at the very end of the ISR. It takes a
+             * few cycles to take effect and the ISR could be called again.
+             */
+            TimerIntClear(timerBase, TIMER_TIMA_TIMEOUT);
+
+            /*
+             * Always switch the output off first. That way it can't stay on
+             * longer than one signal. This must be done after setting the load
+             * because CLRSETTO would switch the output on at a time-out.
+             */
+            TimerActionSet(TIMER_CFG_A_ACT_CLRSETTO);
+            TimerActionSet(TIMER_CFG_A_ACT_SETCLRTO * buffer[readIndex].state);
 
             readIndex = (readIndex + 1) % BUFFER_SIZE;
         }
     };
     volatile uint32_t lastFiredUS = 0;
+    volatile uint32_t lastLoadUS = 0;
 
     static void setMaxPeriodUS(uint32_t maxPeriodUS)
     {
@@ -92,7 +112,7 @@ private:
         uint32_t state;
     };
 
-    uint32_t bufferInsert(Signal& signal);
+    bool bufferInsert(Signal& signal);
     uint32_t bufferLevel()
     {
         if (readIndex <= writeIndex)
@@ -135,7 +155,6 @@ private:
     static constexpr uint32_t BUFFER_SIZE = 1024;
     volatile Signal buffer[BUFFER_SIZE];
     volatile uint32_t readIndex = 0, writeIndex = 0, lastWriteIndex = 0;
-    volatile uint32_t lastLoadUS = 0;
     volatile bool firedLastTime = false;
     volatile bool startNeeded = true;
 };

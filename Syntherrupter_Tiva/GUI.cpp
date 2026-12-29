@@ -735,8 +735,9 @@ void GUI::settings()
                 uint32_t maxOntimeUS   =  (data & 0x00000fff)        * 10;
 
                 Coil::allCoils[number].setMaxDutyPerm(maxDutyPerm);
-                Coil::allCoils[number].setMaxOntimeUS(maxOntimeUS);
+                // Offtime first because it limits the max ontime.
                 Coil::allCoils[number].setMinOfftimeUS(minOfftimeUS);
+                Coil::allCoils[number].setMaxOntimeUS(maxOntimeUS);
                 Coil::allCoils[number].midi.setMaxVoices(midiMaxVoices);
             }
             else if (settings == 0 && number < 3)

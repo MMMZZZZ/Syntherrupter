@@ -1727,7 +1727,7 @@ void Sysex::processSysex()
                     Coil::allCoils[i].setMaxOntimeUS(msg.value.ui32);
                     if (GUI::getAcceptsData() && uiUpdateMode == 2)
                     {
-                        nxt->sendCmd("TC_Settings.coil%iOn.val=%i", i + 1, msg.value.i32);
+                        nxt->sendCmd("TC_Settings.coil%iOn.val=%i", i + 1, Coil::allCoils[i].getMaxOntimeUS());
                     }
                 }
             }
@@ -1838,7 +1838,7 @@ void Sysex::processSysex()
                         if (GUI::getAcceptsData() && uiUpdateMode == 2)
                         {
                             nxt->sendCmd("TC_Settings.coil%iOffVoics.val&=0xffff0000", i + 1);
-                            nxt->sendCmd("TC_Settings.coil%iOffVoics.val|=%i", i + 1, msg.value.ui32);
+                            nxt->sendCmd("TC_Settings.coil%iOffVoics.val|=%i", i + 1, Coil::allCoils[i].getMinOfftimeUS());
                         }
                     }
                 }
@@ -1895,7 +1895,7 @@ void Sysex::processSysex()
             }
             else
             {
-                if (msg.value.ui32 >= 1000 && msg.value.ui32 <= 100000)
+                if (msg.value.ui32 >= Coil::MIN_BUFFER_DURATION_US && msg.value.ui32 <= 100000)
                 {
                     Coil::setBufferDurationUS(msg.value.ui32);
                 }

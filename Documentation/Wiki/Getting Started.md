@@ -150,7 +150,7 @@ Let's look at the Coil Limits because they cover the most important safety featu
 
 The following limits can be set:
 * *max. Ontime* (0us-41ms) specifies what's the longest ontime. 
-* *min Offtime* (0us-1270us) specifies the minimum time between two succeeding ontimes. This is necessary because the primary current needs time to drop back to zero after an ontime. Since all tesla coil drivers I'm aware of assume the primary current to be zero at the beginning of the ontime, a too small min. Offtime would lead to hardswitching. 
+* *min Offtime* (0us-1000us) specifies the minimum time between two succeeding ontimes. This is necessary because the primary current needs time to drop back to zero after an ontime. Since all tesla coil drivers I'm aware of assume the primary current to be zero at the beginning of the ontime, a too small min. Offtime would lead to hardswitching. 
 * *max. Duty* (0%-51%) highest duty cycle of the output signal. This is mainly useful to prevent any components from overheating. It is calculated by adding the duty cycle of every single tone. 
 * *max. MIDI Voices* (1-16) limits the number of simultaneous voices in MIDI Live mode. This does not affect the other modes when running multiple modes in parallel. If you set the limit to 6, you will not hear more than 4 simultaneous notes in your MIDI playback. However you can still have 4 Lightsabers playing in addition to the 6 MIDI voices on the same output. The reason for the limit affecting only the MIDI Live mode is that you can easily control the number of lightsabers that play. No need somehow limit that. 
 
