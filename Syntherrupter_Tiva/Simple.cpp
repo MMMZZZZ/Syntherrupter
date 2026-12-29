@@ -36,8 +36,17 @@ void Simple::updateToneList()
         {
             float o = filteredOntimeUS.getFiltered();
             float f = filteredFrequency.getFiltered();
-            f = 1e6f / f;
-            tonelist->updateTone<ToneList::Owner::SIMPLE>(0, Tone::Type::dflt, o, f, 0, 0);
+            float periodUS = 0.0f;
+            if (f >= MIN_FREQUENCY)
+            {
+                periodUS = 1e6f / f;
+            }
+            else
+            {
+                // Too slow (or 0 BPS). Disable the tone.
+                o = 0.0f;
+            }
+            tonelist->updateTone<ToneList::Owner::SIMPLE>(0, Tone::Type::dflt, o, periodUS, 0, 0);
             lastUpdateUS = System::getSystemTimeUS();
         }
     }

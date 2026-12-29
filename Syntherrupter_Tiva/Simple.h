@@ -58,6 +58,10 @@ public:
         return filteredFrequency.getTarget();
     };
 private:
+    // The period must stay well below the overflow of the 32bit timestamps
+    // (see Coil::updateOutput). 0.001Hz = 1e9us < 2^30us.
+    static constexpr float MIN_FREQUENCY = 0.001f;
+
     Filter filteredOntimeUS, filteredFrequency;
     ToneList* tonelist;
     Tone* tone;
