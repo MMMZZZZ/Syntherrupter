@@ -63,7 +63,9 @@ public:
         for (uint32_t toneNum = 0; toneNum < TONE_COUNT_TOTAL; toneNum++)
         {
             auto& tone = tonelist[toneNum];
-            if (!tone.limitedOntimeUS)
+            // Don't check limitedOntimeUS here. Tones that are limited to 0us must
+            // keep running, else they'd have to catch up on all missed periods.
+            if (!tone.ontimeUS)
             {
                 continue;
             }
