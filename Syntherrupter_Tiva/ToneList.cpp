@@ -22,7 +22,8 @@ void ToneList::setMinOntimeUS(float minOntimeUS)
     this->minOntimeUS = minOntimeUS;
     for (uint32_t toneNum = 0; toneNum < TONE_COUNT_TOTAL; toneNum++)
     {
-        tonelist[toneNum].minDuty = minOntimeUS / tonelist[toneNum].periodUS;
+        // Zero for inactive tones (see limit()).
+        tonelist[toneNum].minDuty = ((bool) tonelist[toneNum].ontimeUS) * minOntimeUS / tonelist[toneNum].periodUS;
     }
     limit();
 };
