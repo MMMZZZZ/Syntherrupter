@@ -13,6 +13,7 @@ Note::Note()
     for (uint32_t coil = 0; coil < COIL_COUNT; coil++)
     {
         panVol[coil] = 1.0f;
+        assignedToneNums[coil] = TONE_COUNT_MIDI; // No tone assigned
     }
 }
 

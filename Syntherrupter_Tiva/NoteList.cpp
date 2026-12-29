@@ -27,10 +27,17 @@ NoteList::~NoteList()
 Note* NoteList::addNote()
 {
     Note* targetNote = newNote;
-    newNote          = newNote->nextNote;
-    if (++activeNotes > MAX_NOTES)
+    if (activeNotes < MAX_NOTES)
     {
-        removeNote(firstNote);
+        newNote = newNote->nextNote;
+        activeNotes++;
+    }
+    else
+    {
+        // List is full. Reuse the oldest note, including its assigned tones.
+        targetNote = firstNote;
+        targetNote->channel->removeNote(targetNote);
+        moveToEnd(targetNote);
     }
     return targetNote;
 }
@@ -75,11 +82,11 @@ void NoteList::removeNote(Note* note)
     }
 }
 
-void NoteList::removeAllNotes()
+void NoteList::killAllNotes()
 {
-    while (activeNotes)
+    for (Note* note = firstNote; note != newNote; note = note->nextNote)
     {
-        removeNote(firstNote);
+        note->kill();
     }
 }
 

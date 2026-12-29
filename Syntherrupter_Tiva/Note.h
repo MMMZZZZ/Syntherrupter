@@ -26,6 +26,13 @@ public:
     {
         return (number > 127);
     };
+    void kill()
+    {
+        // Every coil releases its tone in MIDI::updateToneList. The last one
+        // removes the note from the notelist.
+        number      = 128;
+        toneChanged = (1 << COIL_COUNT) - 1;
+    };
     // For debugging purposes only.
     uint32_t id = 0;
 

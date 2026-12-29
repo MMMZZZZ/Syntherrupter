@@ -22,7 +22,7 @@ public:
     Note* addNote();
     void moveToEnd(Note* note);
     void removeNote(Note* note);
-    void removeAllNotes();
+    void killAllNotes();
     Note* getNote(uint32_t channel, uint32_t noteNum);
     Note* firstNote;
     Note* newNote;

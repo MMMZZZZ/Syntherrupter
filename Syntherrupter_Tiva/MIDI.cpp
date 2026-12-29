@@ -431,15 +431,8 @@ bool MIDI::processBuffer(uint32_t b)
                         Note* note = channels[channel].firstNote;
                         while (note != 0)
                         {
-                            Note* nextNote = note->nextChnNote;
-                            note->number = 128;
-                            // Note used to be removed from the notelist here but this is now
-                            // handled by updateToneList which removes the associated tones.
-                            // takes one more main loop iteration but is much less convoluted.
-                            // The following flag is required for MIDI::process to set the right
-                            // flags for MIDI::updateToneList to update the tones.
-                            channels[channel].controllersChanged = true;
-                            note = nextNote;
+                            note->kill();
+                            note = note->nextChnNote;
                         }
                         break;
                     }
@@ -695,7 +688,7 @@ void MIDI::setRunning(bool run)
         else
         {
             modeRunning = false;
-            notelist.removeAllNotes();
+            notelist.killAllNotes();
         }
     }
 }
@@ -954,8 +947,7 @@ void MIDI::updateEffects(Note* note)
             if (!program->setEnvelopeAmp(&(note->envelopeStep), &(note->envelopeVolume)))
             {
                 // Note ended.
-                note->number = 128;
-                note->toneChanged = (1 << COIL_COUNT) - 1;
+                note->kill();
             }
             else
             {
@@ -983,7 +975,6 @@ void MIDI::updateEffects(Note* note)
 
 void MIDI::updateToneList()
 {
-    uint32_t firstAvailableTone = TONE_COUNT_MIDI;
     Note* note = notelist.newNote->prevNote;
     int32_t voicesLeft = *coilMaxVoices;
     int32_t remainingNotes = notelist.activeNotes;
@@ -997,30 +988,13 @@ void MIDI::updateToneList()
         {
             note->toneChanged &= ~coilBit;
 
-            uint32_t* assignedToneNum = &(note->assignedToneNums[coilNum]);
+            uint32_t& assignedToneNum = note->assignedToneNums[coilNum];
 
+            // Stays zero if the note is dead, this coil doesn't listen to the
+            // channel or the voice limit has been reached.
+            float ontimeUS = 0.0f;
             if (note->isDead())
             {
-                // Only remove note if tone has been removed.
-                // Since tones are always strictly added in order, there's
-                // no need to always check all of the coils. If the current one
-                // has already been removed, then we're in the iteration after
-                // *all* tones have been removed.
-                if (*assignedToneNum == TONE_COUNT_MIDI)
-                {
-                    // Does not handle the associated tone from tonelists
-                    notelist.removeNote(note);
-                }
-                else
-                {
-                    // Set ontime to zero, making the tone inactive.
-                    // Note: tonelist handles the check whether or not
-                    // assignedToneNum is even valid (a.k.a. there is an assigned tone)
-                    tonelist->updateTone<ToneList::Owner::MIDI_LIVE>(*assignedToneNum, Tone::Type::dflt, 0, 0, 0, 0);
-                    firstAvailableTone = *assignedToneNum;
-                    *assignedToneNum = TONE_COUNT_MIDI;
-                }
-
                 // "undo" decrement at the end of the loop since no voice
                 // will actually be used.
                 voicesLeft++;
@@ -1028,7 +1002,7 @@ void MIDI::updateToneList()
             else if ((note->channel->coils & coilBit) && voicesLeft)
             {
                 setPanVol(note);
-                float ontimeUS = note->finishedVolume * note->panVol[coilNum];
+                ontimeUS = note->finishedVolume * note->panVol[coilNum];
                 if (note->frequency >= absFreq)
                 {
                     ontimeUS *= singleNoteMaxOntimeUS;
@@ -1037,45 +1011,27 @@ void MIDI::updateToneList()
                 {
                     ontimeUS *= singleNoteMaxDuty * note->periodUS;
                 }
-                if (ontimeUS < 1.0f)
-                {
-                    // Set ontime to zero, making the tone inactive. 
-                    // Note: tonelist handles the check whether or not
-                    // assignedToneNum is even valid (a.k.a. there is an assigned tone)
-                    tonelist->updateTone<ToneList::Owner::MIDI_LIVE>(*assignedToneNum, Tone::Type::dflt, 0, 0, 0, 0);
-                    firstAvailableTone = *assignedToneNum;
-                    *assignedToneNum = TONE_COUNT_MIDI;
-                }
-                else
-                {
-                    // Get the first free tone, potentially "reusing" one that has been freed up
-                    if (*assignedToneNum >= TONE_COUNT_MIDI)
-                    {
-                        if (firstAvailableTone < TONE_COUNT_MIDI)
-                        {
-                            *assignedToneNum = firstAvailableTone;
-                        }
-                        else 
-                        {
-                            *assignedToneNum = tonelist->getFreeTone<ToneList::Owner::MIDI_LIVE>();
-                        }
-                    }
+            }
 
-                    tonelist->updateTone<ToneList::Owner::MIDI_LIVE>(*assignedToneNum, Tone::Type::dflt, ontimeUS, note->periodUS, 0, 0);
+            if (ontimeUS >= 1.0f)
+            {
+                if (assignedToneNum >= TONE_COUNT_MIDI)
+                {
+                    assignedToneNum = tonelist->getFreeTone<ToneList::Owner::MIDI_LIVE>();
                 }
+                tonelist->updateTone<ToneList::Owner::MIDI_LIVE>(assignedToneNum, Tone::Type::dflt, ontimeUS, note->periodUS, 0, 0);
             }
             else
             {
-                // This coil is no more listening to this channel. Remove the
-                // assigned tone if there is one.
-                // Or the voice limit's been reached and the note doesn't fit
-                // into this output anymore.
-                if (*assignedToneNum)
-                {
-                    tonelist->updateTone<ToneList::Owner::MIDI_LIVE>(*assignedToneNum, Tone::Type::dflt, 0, 0, 0, 0);
-                    firstAvailableTone = *assignedToneNum;
-                    *assignedToneNum = TONE_COUNT_MIDI;
-                }
+                // Release the tone. updateTone ignores invalid tone numbers.
+                tonelist->updateTone<ToneList::Owner::MIDI_LIVE>(assignedToneNum, Tone::Type::dflt, 0, 0, 0, 0);
+                assignedToneNum = TONE_COUNT_MIDI;
+            }
+
+            if (note->isDead() && !note->toneChanged)
+            {
+                // All coils have released their tone.
+                notelist.removeNote(note);
             }
         }
 
