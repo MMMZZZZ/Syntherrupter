@@ -148,12 +148,11 @@ void LightSaber::updateTonelist()
 {
     // Slightly inspired by the MIDI::updateTonelist method.
 
-    uint32_t timeUS = System::getSystemTimeUS();
     for (uint32_t lsNum = 0; lsNum < MAX_CLIENTS; lsNum++)
     {
         LSData* ls = &(lightsabers[lsNum]);
 
-        if (modeRunning && ls->assignedCoils & coilBit && timeUS - ls->lastReceive < 100000)
+        if (modeRunning && ls->assignedCoils & coilBit && ls->connected)
         {
             if (ls->updated)
             {

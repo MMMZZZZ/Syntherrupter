@@ -72,6 +72,7 @@ public:
 
     uint32_t lastReceive = 0;
     uint32_t assignedCoils = 0;
+    bool connected = false;
     bool updated;
     float volume = 0.0f;
     float periodUS = 0.0f;
@@ -83,6 +84,7 @@ public:
         if (check != 0.0f)
         {
             lastReceive = System::getSystemTimeUS();
+            connected = true;
             ax = data[0];
             ay = data[1];
             az = data[2];
@@ -93,6 +95,13 @@ public:
     };
     void process()
     {
+        // The time difference alone isn't enough: whenever the system time
+        // overflows (every 71min), lastReceive would seem recent again.
+        if (System::getSystemTimeUS() - lastReceive >= TIMEOUT_US)
+        {
+            connected = false;
+        }
+
         /*
          * Great resource: http://www.dblondin.com/071807.html
          */
@@ -140,6 +149,7 @@ public:
     };
 
 private:
+    static constexpr uint32_t TIMEOUT_US = 100000;
     float peakVol = 0.0f;
     //float slowVol = 0.0f;
     float filtered(float a, float b, float fact)
