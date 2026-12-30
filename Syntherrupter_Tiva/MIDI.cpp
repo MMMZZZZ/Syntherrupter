@@ -55,7 +55,7 @@ void MIDI::init(uint32_t usbBaudRate, void (*usbISR)(void),
 
     for (uint32_t note = 0; note < 128; note++)
     {
-        freqTable[note] = exp2f((note - 69.0f) / 12.0f) * 440.0f;
+        freqTable[note] = std::exp2((note - 69.0f) / 12.0f) * 440.0f;
     }
 
     // Store channel number in each channel object

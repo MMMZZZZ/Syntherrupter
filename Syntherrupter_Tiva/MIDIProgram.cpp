@@ -67,7 +67,7 @@ void MIDIProgram::setDataPoint(uint32_t index, float amplitude, float durationUS
 
     (*steps)[index].nextStep = nextStep;
 
-    if (fabsf((*steps)[index].ntau) < 0.1f)
+    if (std::abs((*steps)[index].ntau) < 0.1f)
     {
         (*steps)[index].ntau = 0.1f;
     }
@@ -170,12 +170,12 @@ void MIDIProgram::updateCoefficients()
     {
         amplitudeDiff[currentStep] = (*steps)[currentStep].amplitude - (*steps)[lastDifferentStep].amplitude;
 
-        coefficient[currentStep]   = expf(- (*steps)[currentStep].ntau / (*steps)[currentStep].durationUS * resolutionUS); // powf(expf(-ntau[currentStep]), 1.0f / * ticksPerStep[currentStep]);
-        expTargetAmp[currentStep]  = (*steps)[lastDifferentStep].amplitude - amplitudeDiff[currentStep] / expm1f(- (*steps)[currentStep].ntau);
+        coefficient[currentStep]   = std::exp(- (*steps)[currentStep].ntau / (*steps)[currentStep].durationUS * resolutionUS); // std::pow(std::exp(-ntau[currentStep]), 1.0f / * ticksPerStep[currentStep]);
+        expTargetAmp[currentStep]  = (*steps)[lastDifferentStep].amplitude - amplitudeDiff[currentStep] / std::expm1(- (*steps)[currentStep].ntau);
 
         // Prevent +/- infinity
-        coefficient[currentStep]   = fmaxf(-1e6f, fminf(1e6f, coefficient[currentStep]));
-        expTargetAmp[currentStep]  = fmaxf(-1e6f, fminf(1e6f, expTargetAmp[currentStep]));
+        coefficient[currentStep]   = Branchless::max(-1e6f, Branchless::min(1e6f, coefficient[currentStep]));
+        expTargetAmp[currentStep]  = Branchless::max(-1e6f, Branchless::min(1e6f, expTargetAmp[currentStep]));
 
         stepDone[currentStep] = true;
         if ((*steps)[(*steps)[currentStep].nextStep].amplitude != (*steps)[currentStep].amplitude)

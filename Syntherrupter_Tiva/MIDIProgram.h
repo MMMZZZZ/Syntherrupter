@@ -11,7 +11,8 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include <math.h>
+#include <cmath>
+#include "Branchless.h"
 
 
 class MIDIProgram

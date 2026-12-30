@@ -103,7 +103,7 @@ template<ToneList::Owner owner> void ToneList::updateTone(uint32_t index, Tone::
             newDuty = true;
             tone.lowerFreq = lowerFreq;
             tone.upperFreq = upperFreq;
-            periodUS  = 1e6f / (upperFreq - lowerFreq) * logf((float) upperFreq / lowerFreq);
+            periodUS  = 1e6f / (upperFreq - lowerFreq) * std::log((float) upperFreq / lowerFreq);
         }
     }
     if (periodUS && periodUS != tone.periodUS)

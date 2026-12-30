@@ -11,6 +11,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <cmath>
 #include "InterrupterConfig.h"
 #include "Branchless.h"
 #include "System.h"
@@ -114,7 +115,7 @@ private:
             // 1.01f instead of 1.0f to include the borders of the range.
 
             // Limit lower range to 0.0f
-            note->panVol[coilNum] = Branchless::max(0.0f, 1.01f - inversPanReach * fabsf(note->pan - coilPan));
+            note->panVol[coilNum] = Branchless::max(0.0f, 1.01f - inversPanReach * std::abs(note->pan - coilPan));
 
             // if panVol != 0 and panConstVol, set panVol to 1.0f
             // Detailed explanation of the reasoning below.
@@ -152,7 +153,7 @@ private:
              *
              * sine wave between 0 and 1 mapped to the desired modulation depth (50% max).
              */
-            return (sinf(6.283185307179586e-6f * float(System::getSystemTimeUS()) * (*lfoFreq)) + 1) / 2.0f
+            return (std::sin(6.283185307179586e-6f * float(System::getSystemTimeUS()) * (*lfoFreq)) + 1) / 2.0f
                     * channel->modulation * (*lfoDepth);
         }
         else

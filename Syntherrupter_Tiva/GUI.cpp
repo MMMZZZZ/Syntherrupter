@@ -782,7 +782,7 @@ void GUI::settings()
                     sign = -1.0f;
                 }
 
-                float factor = powf(10.0f, - float(commandData[2] & 0x7f));
+                float factor = std::pow(10.0f, - float(commandData[2] & 0x7f));
                 float val      = (commandData[4] << 8) + commandData[3];
 
                 val *= sign * factor;

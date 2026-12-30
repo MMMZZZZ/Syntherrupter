@@ -12,7 +12,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
-#include "Branchless.h"
 #include "System.h"
 #include "Pulse.h"
 
@@ -33,7 +32,7 @@ public:
 
         // New tone => make sure it fires by bringing nextFireUS up to date
         // else leave it as-is.
-        nextFireUS = Branchless::selectByCond(timeUS, nextFireUS, isNew);
+        nextFireUS = isNew ? timeUS : nextFireUS;
 
         switch (type)
         {

@@ -1003,7 +1003,7 @@ void Sysex::processSysex()
                     else
                     {
                         int32_t tmp = Coil::allCoils[i].midi.getPan() * 127.0f;
-                        msg.value.ui32 = Branchless::selectByCond(128, tmp, tmp < 0);
+                        msg.value.ui32 = (tmp < 0) ? 128 : tmp;
                     }
                     txMsg.data.targetLSB = i;
                     txMsg.data.targetMSB = MODE_MIDI_LIVE;

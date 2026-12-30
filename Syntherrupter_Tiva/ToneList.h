@@ -11,7 +11,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include <math.h>
+#include <cmath>
 #include "InterrupterConfig.h"
 #include "Branchless.h"
 #include "System.h"

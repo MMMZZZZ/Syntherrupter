@@ -17,60 +17,42 @@
 
 namespace Branchless {
 
-template<typename T>
-inline T selectByCond(T a, T b, bool c)
-{
-    /*
-     * Equivalent of
-     * if (c)
-     *  return a;
-     * else
-     *  return b;
-     */
-    return c * a + (!c) * b;
-}
-
+/*
+ * Like std::max and std::min but the arguments are values, not references.
+ *
+ * The TI compiler (v18.12, -O3) turns this into a comparison and a conditional
+ * move, without a branch. The references of the std versions often force the
+ * values onto the stack.
+ *
+ * CPU cycles, counted from the generated instructions:
+ *              this   std::
+ *   uint32_t:     3      11
+ *   float:        6      15
+ *
+ * If one argument is NaN, the first one is returned. Hence the limit must come
+ * first when limiting values that could be NaN.
+ */
 template<typename T>
 inline T max(T a, T b)
 {
-    /*
-     * Branchless version of std::max(a, b)
-     * Speeds (with -O3):
-     *   std::max:   110-140ns
-     *   ? operator: 100ns
-     *   branchless:  60ns
-     *
-     * Notes:
-     *  * with no optimizations, this is much slower because the function won't
-     *    be inlined.
-     *  * one reason for this being so fast is that the M4F has a multiply-
-     *    accumulate instruction. That makes my solution faster than f.ex.
-     *    this one (no profiling done, but a couple less instructions):
-     *    https://graphics.stanford.edu/~seander/bithacks.html#IntegerMinOrMax
-     *  * Profiling has only been done for ui32. Should work for floats, too
-     *    but needs to be tested. At least one extra bool->float conversion
-     *    is required.
-     *
-     */
-    return selectByCond(a, b, (a > b));
+    return (a < b) ? b : a;
 }
 
 template<typename T>
 inline T min(T a, T b)
 {
-    return selectByCond(a, b, (a < b));
+    return (b < a) ? b : a;
 }
 
-template<typename T>
-inline T abs(T a)
-{
-    return selectByCond(a, -a, (a >= 0));
-}
+/*
+ * There is no abs here because std::abs is always at least as fast: 1
+ * instruction (VABS) for float, 3 for int32_t.
+ */
 
 template<typename T>
 inline T sgn(T a)
 {
-    return selectByCond(1, -1, (a >= 0));
+    return (a >= 0) ? T(1) : T(-1);
 }
 
 };

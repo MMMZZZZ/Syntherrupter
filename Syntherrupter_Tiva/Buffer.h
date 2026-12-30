@@ -57,9 +57,8 @@ public:
     }
     uint32_t level()
     {
-        return Branchless::selectByCond(writeIndex - readIndex,
-                                        size + writeIndex - readIndex,
-                                        writeIndex >= readIndex);
+        return (writeIndex >= readIndex) ? writeIndex - readIndex
+                                         : size + writeIndex - readIndex;
     };
     uint32_t avail()
     {

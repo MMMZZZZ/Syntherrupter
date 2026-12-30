@@ -10,8 +10,9 @@
 #define LSDATA_H_
 
 
-#include <math.h>
+#include <cmath>
 #include "InterrupterConfig.h"
+#include "Branchless.h"
 #include "System.h"
 #include "MIDI.h"
 #include "Tone.h"
@@ -45,7 +46,7 @@ public:
     virtual ~Effect();
     float getLFOVal(struct LFO& lfo)
     {
-        return sinf(6.283185307179586e-6f * float(System::getSystemTimeUS()) * lfo.freq) * lfo.amp;
+        return std::sin(6.283185307179586e-6f * float(System::getSystemTimeUS()) * lfo.freq) * lfo.amp;
     }
     void updateFreq(float pitchOffset)
     {
@@ -106,14 +107,14 @@ public:
          * Great resource: http://www.dblondin.com/071807.html
          */
 
-        //float gyro = sqrtf(gx * gx + gz * gz);
-        float accel = sqrtf(ax * ax + ay * ay + az * az) - 1;
-        float gyro  = (fabsf(gx) + fabsf(gz)) / 2.0f;
+        //float gyro = std::sqrt(gx * gx + gz * gz);
+        float accel = std::sqrt(ax * ax + ay * ay + az * az) - 1;
+        float gyro  = (std::abs(gx) + std::abs(gz)) / 2.0f;
 
         /*
          * Original Code, partially reused
          */
-        float volume = fmaxf(0.0f, fminf(1.0f, accel * 0.4f + gyro / 1000.0f - 0.01f));
+        float volume = Branchless::max(0.0f, Branchless::min(1.0f, accel * 0.4f + gyro / 1000.0f - 0.01f));
 
         if (volume >= peakVol)
         {
@@ -124,7 +125,7 @@ public:
 
         // slowVol = filtered(volume, slowVol, 0.5);
 
-        // float frequency = exp2f((42.0f - 69.0f - 4*slowVol) / 12.0f) * 440.0f;
+        // float frequency = std::exp2((42.0f - 69.0f - 4*slowVol) / 12.0f) * 440.0f;
 
         // float periodUS = 1e6f / frequency;
 
@@ -177,11 +178,11 @@ void ComplementaryFilter(float *pitch, float *roll)
     if (forceMagnitudeApprox > 8192 && forceMagnitudeApprox < 32768)
     {
     // Turning around the X axis results in a vector on the Y-axis
-        pitchAcc = atan2f((float)accData[1], (float)accData[2]) * 180 / M_PI;
+        pitchAcc = std::atan2((float)accData[1], (float)accData[2]) * 180 / M_PI;
         *pitch = *pitch * 0.98 + pitchAcc * 0.02;
 
     // Turning around the Y axis results in a vector on the X-axis
-        rollAcc = atan2f((float)accData[0], (float)accData[2]) * 180 / M_PI;
+        rollAcc = std::atan2((float)accData[0], (float)accData[2]) * 180 / M_PI;
         *roll = *roll * 0.98 + rollAcc * 0.02;
     }
 }*/
