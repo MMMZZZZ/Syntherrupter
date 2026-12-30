@@ -30,6 +30,11 @@ void Filter::init(float factor, float constant)
 
 void Filter::setTarget(float target, bool force)
 {
+    // NaN or infinity would never leave the filter again.
+    if (!isfinite(target))
+    {
+        return;
+    }
     if (target < 0.0f)
     {
         target = 0.0f;

@@ -701,8 +701,10 @@ void Sysex::processSysex()
                             Coil::allCoils[i].simple.setFrequency(msg.value.f32);
                             if (GUI::getAcceptsData() && uiUpdateMode == 2)
                             {
-                                nxt->sendCmd("Simple.set%i.val&=0x0000ffff", i + 1);
-                                nxt->sendCmd("Simple.set%i.val|=%i", i + 1, temp << 16);
+                                // The ontime changes, too, if the duty was set last.
+                                uint32_t ontime = Coil::allCoils[i].simple.getOntimeUS();
+                                ontime = Branchless::min<uint32_t>(ontime, 0xffff);
+                                nxt->sendCmd("Simple.set%i.val=%i", i + 1, (temp << 16) | ontime);
                             }
                         }
                     }
@@ -712,7 +714,7 @@ void Sysex::processSysex()
         case 0x0024: // [msb=s,ml,ls][lsb=coil], i32 period in us
             msg.value.f32 = msg.value.i32;
         case 0x2024:
-            if (msg.value.f32 >= 0.0f || reading)
+            if (msg.value.f32 > 0.0f || reading)
             {
                 msg.value.f32 = 1e6f / msg.value.f32;
                 uint32_t temp = ((uint32_t) msg.value.f32) << 16;
@@ -746,8 +748,10 @@ void Sysex::processSysex()
                             Coil::allCoils[i].simple.setFrequency(msg.value.f32);
                             if (GUI::getAcceptsData() && uiUpdateMode == 2)
                             {
-                                nxt->sendCmd("Simple.set%i.val&=0x0000ffff", i + 1);
-                                nxt->sendCmd("Simple.set%i.val|=%i", i + 1, temp << 16);
+                                // The ontime changes, too, if the duty was set last.
+                                uint32_t ontime = Coil::allCoils[i].simple.getOntimeUS();
+                                ontime = Branchless::min<uint32_t>(ontime, 0xffff);
+                                nxt->sendCmd("Simple.set%i.val=%i", i + 1, temp | ontime);
                             }
                         }
                     }

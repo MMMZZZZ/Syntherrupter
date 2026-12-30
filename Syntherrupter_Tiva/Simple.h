@@ -33,17 +33,30 @@ public:
     };
     void setOntimeUS(float ontimeUS, bool force = false)
     {
+        // Keep this ontime when the BPS changes.
+        dutyToKeep = 0.0f;
         filteredOntimeUS.setTarget(ontimeUS, force);
     };
     void setDuty(float duty, bool force = false)
     {
-        float ontimeUS = duty * 1e6f / frequency;
+        float freq     = filteredFrequency.getTarget();
+        float ontimeUS = 0.0f;
+        if (freq >= MIN_FREQUENCY)
+        {
+            ontimeUS = duty * 1e6f / freq;
+        }
         filteredOntimeUS.setTarget(ontimeUS, force);
+        // Keep this duty when the BPS changes.
+        dutyToKeep = duty;
     };
     void setFrequency(float freq, bool force = false)
     {
-        frequency = freq;
         filteredFrequency.setTarget(freq, force);
+        if (dutyToKeep > 0.0f)
+        {
+            // Duty was set last: recalculate the ontime.
+            setDuty(dutyToKeep, force);
+        }
     };
     float getDuty()
     {
@@ -66,7 +79,9 @@ private:
     ToneList* tonelist;
     Tone* tone;
     uint32_t updatePeriodUS = 10000, lastUpdateUS = 0;
-    float frequency = 0.0f;
+    // Like on the display, a BPS change keeps what was set last: the duty, or
+    // the ontime if this is 0. Not the current duty, see getDuty() for that.
+    float dutyToKeep = 0.0f;
     static bool modeRunning;
 
     friend class EEPROMSettings;
