@@ -224,41 +224,54 @@ The commands are grouped by purpose. Any command (range) that's not listed here 
 		* 1: Simple mode
 	* Target LSB: uint, target coil
 		* 0-5. Limited by your firmware if you flashed a binary for less outputs.
-	* Value: int32, BPS in Hz
+	* Value: int32, BPS in Hz. Keeps the ontime or the duty, whichever was set last.
 		* Default: 0
 * `0x24`: Period
 	* Target MSB: uint, target mode
 		* 1: Simple mode
 	* Target LSB: uint, target coil
 		* 0-5. Limited by your firmware if you flashed a binary for less outputs.
-	* Value: int32, period in us
+	* Value: int32, period in us. 0 is ignored. Keeps the ontime or the duty, whichever was set last.
 
 #### `0x40-0x5f`: Simple Mode Parameters
 
-* `0x40`: Ontime Filter Factor
+Simple mode doesn't apply a new ontime or BPS immediately but ramps to it. Since v4.3.0 the ramp is an S-curve: it starts and ends smoothly, limited by a maximum acceleration, and never changes faster than the maximum speed. Higher settings make the ramp faster. The maximum values practically disable it.
+
+* `0x46`: Max Ontime Ramp Speed (since v4.3.0)
 	* Target MSB: Reserved.
 	* Target LSB: uint, target coil
 		* 0-5. Limited by your firmware if you flashed a binary for less outputs.
-	* Value: int32, factor value in 1/1000
-		* Default: 2000 (2.0)
-* `0x41`: Ontime Filter Constant
+	* Value: int32, speed in us/s
+		* 1-1000000. Other values are limited to this range.
+		* Default: 100
+* `0x47`: Max Ontime Ramp Acceleration (since v4.3.0)
 	* Target MSB: Reserved.
 	* Target LSB: uint, target coil
 		* 0-5. Limited by your firmware if you flashed a binary for less outputs.
-	* Value: int32, factor value in 1/1000 (default: 0)
-		* Default: 30000 (30.0)
-* `0x44`: BPS Filter Factor
+	* Value: int32, acceleration in us/s^2
+		* 1-1000000000. Other values are limited to this range.
+		* Default: 100
+* `0x48`: Max BPS Ramp Speed (since v4.3.0)
 	* Target MSB: Reserved.
 	* Target LSB: uint, target coil
 		* 0-5. Limited by your firmware if you flashed a binary for less outputs.
-	* Value: int32, factor value in 1/1000
-		* Default: 1800 (1.8)
-* `0x45`: BPS Filter Constant
+	* Value: int32, speed in Hz/s
+		* 1-1000000. Other values are limited to this range.
+		* Default: 300
+* `0x49`: Max BPS Ramp Acceleration (since v4.3.0)
 	* Target MSB: Reserved.
 	* Target LSB: uint, target coil
 		* 0-5. Limited by your firmware if you flashed a binary for less outputs.
-	* Value: int32, factor value in 1/1000
-		* Default: 5000 (5.0)
+	* Value: int32, acceleration in Hz/s^2
+		* 1-1000000000. Other values are limited to this range.
+		* Default: 150
+
+The following commands controlled the filter used by older firmware versions. When updating the firmware, stored settings are converted to a similar ramp, unless they still have the default values below. In that case the new defaults apply.
+
+* `0x40`: Ontime Filter Factor. **Deprecated**, ignored since v4.3.0. Use `0x46` and `0x47` instead. Default: 2000 (2.0)
+* `0x41`: Ontime Filter Constant. **Deprecated**, ignored since v4.3.0. Use `0x46` and `0x47` instead. Default: 30000 (30.0)
+* `0x44`: BPS Filter Factor. **Deprecated**, ignored since v4.3.0. Use `0x48` and `0x49` instead. Default: 1800 (1.8)
+* `0x45`: BPS Filter Constant. **Deprecated**, ignored since v4.3.0. Use `0x48` and `0x49` instead. Default: 5000 (5.0)
 
 #### `0x60-0x7f`: MIDI Live Mode Parameters
 

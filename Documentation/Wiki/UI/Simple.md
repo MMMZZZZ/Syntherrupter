@@ -2,7 +2,7 @@
 
 [Back to the User Interface Reference page](README.md#readme)
 
-Simple mode allows you to generate classic, single tone interrupter signals. You have control over ontime, BPS and duty of the signal. Simple mode includes a slight filter that causes a smooth transition when changing any of the settings. As of now this cannot be disabled or modified without recompiling.
+Simple mode allows you to generate classic, single tone interrupter signals. You have control over ontime, BPS and duty of the signal. Changing any of the settings causes a smooth transition. It can be modified through [custom MIDI commands](/Documentation/Wiki/Custom%20MIDI%20Commands.md#0x40-0x5f-simple-mode-parameters).
 
 ## Index
 * [Index](#index)

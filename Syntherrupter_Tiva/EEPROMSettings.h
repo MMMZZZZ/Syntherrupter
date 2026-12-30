@@ -41,10 +41,10 @@ public:
         uint32_t minOfftimeUS;
         uint32_t maxOntimeUS;
         uint32_t maxDutyPerm;
-        float simpleOntimeFF;
-        float simpleOntimeFC;
-        float simpleBPSFF;
-        float simpleBPSFC;
+        float simpleOntimeSpeed;
+        float simpleOntimeAccel;
+        float simpleBPSSpeed;
+        float simpleBPSAccel;
         uint32_t midiMaxVoices;
     };
     struct DeviceData
@@ -78,6 +78,7 @@ public:
     static DeviceData &deviceData;
 private:
     static uint32_t legacyImport();
+    static void convertFilterV4ToV5(float& factorToSpeed, float& constantToAccel, float distance);
     static void initDefault();
     static void rwuAll(uint32_t mode);
     static bool rwuSingle(uint32_t mode, void *newData, uint32_t byteSize);
@@ -86,7 +87,7 @@ private:
     static bool writeChangedSequence(void *newData, uint32_t byteSize);
 
     static constexpr uint32_t PRESENT       = 0x42;
-    static constexpr uint32_t VERSION       = 0x04;
+    static constexpr uint32_t VERSION       = 0x05;
 
     static constexpr uint32_t WRITE_EEPROM  = 0;
     static constexpr uint32_t READ_EEPROM   = 1;

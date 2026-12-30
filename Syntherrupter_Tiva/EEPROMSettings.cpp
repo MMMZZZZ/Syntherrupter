@@ -6,6 +6,7 @@
  */
 
 #include <EEPROMSettings.h>
+#include <cmath>
 
 
 uint32_t EEPROMSettings::byteAddress = 0;
@@ -87,10 +88,10 @@ uint32_t EEPROMSettings::init()
         Coil::allCoils[coil].minOntimeUS   = &(coilData[coil].minOntimeUS);
         Coil::allCoils[coil].minOfftimeUS  = &(coilData[coil].minOfftimeUS);
         Coil::allCoils[coil].midi.coilMaxVoices = &(coilData[coil].midiMaxVoices);
-        Coil::allCoils[coil].simple.filteredFrequency.factor   = &(coilData[coil].simpleBPSFF);
-        Coil::allCoils[coil].simple.filteredFrequency.constant = &(coilData[coil].simpleBPSFC);
-        Coil::allCoils[coil].simple.filteredOntimeUS.factor    = &(coilData[coil].simpleOntimeFF);
-        Coil::allCoils[coil].simple.filteredOntimeUS.constant  = &(coilData[coil].simpleOntimeFC);
+        Coil::allCoils[coil].simple.filteredFrequency.maxSpeed = &(coilData[coil].simpleBPSSpeed);
+        Coil::allCoils[coil].simple.filteredFrequency.maxAccel = &(coilData[coil].simpleBPSAccel);
+        Coil::allCoils[coil].simple.filteredOntimeUS.maxSpeed  = &(coilData[coil].simpleOntimeSpeed);
+        Coil::allCoils[coil].simple.filteredOntimeUS.maxAccel  = &(coilData[coil].simpleOntimeAccel);
     }
     Coil::bufferDurationUS = &(deviceData.bufferTimeUS);
 
@@ -259,12 +260,57 @@ uint32_t EEPROMSettings::legacyImport()
         }
 
         // Import done
+        eeprom.data.version = LegacyV4::VERSION;
+    }
+
+    if (eeprom.data.present == PRESENT && eeprom.data.version == LegacyV4::VERSION)
+    {
+        // Until v4, speed and acceleration contained filter factor and constant.
+        for (uint32_t coil = 0; coil < 6; coil++)
+        {
+            CoilData& data = coilData[coil];
+            if (data.simpleOntimeSpeed == LegacyV4::SIMPLE_ONTIME_FACTOR   &&
+                data.simpleOntimeAccel == LegacyV4::SIMPLE_ONTIME_CONSTANT &&
+                data.simpleBPSSpeed    == LegacyV4::SIMPLE_BPS_FACTOR      &&
+                data.simpleBPSAccel    == LegacyV4::SIMPLE_BPS_CONSTANT)
+            {
+                // Never changed by the user. Use the new defaults.
+                data.simpleOntimeSpeed = defaultSettings.coilData[coil].simpleOntimeSpeed;
+                data.simpleOntimeAccel = defaultSettings.coilData[coil].simpleOntimeAccel;
+                data.simpleBPSSpeed    = defaultSettings.coilData[coil].simpleBPSSpeed;
+                data.simpleBPSAccel    = defaultSettings.coilData[coil].simpleBPSAccel;
+            }
+            else
+            {
+                // Match the max speed for typical large changes: 0-100us and 0-500Hz.
+                convertFilterV4ToV5(data.simpleOntimeSpeed, data.simpleOntimeAccel, 100.0f);
+                convertFilterV4ToV5(data.simpleBPSSpeed,    data.simpleBPSAccel,    500.0f);
+            }
+        }
+
+        // Import done
         eeprom.data.version = VERSION;
         return CFG_UPGRADED;
     }
 
     // Unknown config version; can't import.
     return CFG_UNKNOWN;
+}
+
+void EEPROMSettings::convertFilterV4ToV5(float& factorToSpeed, float& constantToAccel, float distance)
+{
+    // Old filter: dv/dt = v * ln(factor) + constant. It was fastest at the end
+    // of a ramp from 0 to distance. SysEx also accepted factors below 1.
+    float growth = std::log(Branchless::max(1.0f, factorToSpeed));
+    float speed  = distance * growth + constantToAccel;
+    speed = Branchless::max(Filter::MIN_SPEED, Branchless::min(Filter::MAX_SPEED, speed));
+
+    // Lowest acceleration that still reaches this speed. Half of the distance
+    // is for speeding up, the other half for braking: v^2 = 2*a*(distance/2)
+    float accel = speed * speed / distance;
+
+    factorToSpeed   = speed;
+    constantToAccel = Branchless::max(Filter::MIN_ACCEL, Branchless::min(Filter::MAX_ACCEL, accel));
 }
 
 void EEPROMSettings::readAll()
@@ -391,10 +437,10 @@ void EEPROMSettings::initDefault()
         defaultSettings.coilData[coil].minOntimeUS    =  0;
         defaultSettings.coilData[coil].minOfftimeUS   = 10;
         defaultSettings.coilData[coil].outputInvert   = false;
-        defaultSettings.coilData[coil].simpleBPSFC    = 5.0f;
-        defaultSettings.coilData[coil].simpleBPSFF    = 1.8f;
-        defaultSettings.coilData[coil].simpleOntimeFC = 30.0f;
-        defaultSettings.coilData[coil].simpleOntimeFF = 2.0f;
+        defaultSettings.coilData[coil].simpleOntimeSpeed = 100.0f;
+        defaultSettings.coilData[coil].simpleOntimeAccel = 100.0f;
+        defaultSettings.coilData[coil].simpleBPSSpeed    = 300.0f;
+        defaultSettings.coilData[coil].simpleBPSAccel    = 150.0f;
     }
 
     /*

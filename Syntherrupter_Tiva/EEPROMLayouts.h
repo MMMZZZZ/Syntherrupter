@@ -203,5 +203,19 @@ public:
     }
 };
 
+class LegacyV4
+{
+public:
+    // Same layout as v5. Only the meaning of 4 values in CoilData changed:
+    // filter factors/constants of Simple mode became max speeds/accelerations.
+    static constexpr uint8_t VERSION = 0x04;
+
+    // Default filter settings
+    static constexpr float SIMPLE_ONTIME_FACTOR   =  2.0f;
+    static constexpr float SIMPLE_ONTIME_CONSTANT = 30.0f;
+    static constexpr float SIMPLE_BPS_FACTOR      =  1.8f;
+    static constexpr float SIMPLE_BPS_CONSTANT    =  5.0f;
+};
+
 
 #endif /* EEPROMLAYOUTS_H_ */

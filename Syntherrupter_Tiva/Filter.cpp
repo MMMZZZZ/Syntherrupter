@@ -20,18 +20,10 @@ Filter::~Filter()
 
 }
 
-void Filter::init(float factor, float constant)
-{
-    this->value = 0.0f;
-    *(this->factor) = factor;
-    *(this->constant) = constant;
-    this->minTimestepUS = 1000.0f;
-}
-
 void Filter::setTarget(float target, bool force)
 {
     // NaN or infinity would never leave the filter again.
-    if (!isfinite(target))
+    if (!std::isfinite(target))
     {
         return;
     }
@@ -42,25 +34,26 @@ void Filter::setTarget(float target, bool force)
     if (force)
     {
         value = target;
+        speed = 0.0f;
     }
     if (this->target != target)
     {
-        lastTimeUS = System::getSystemTimeUS();
-        targetReached = false;
         this->target = target;
-        if (this->target > value)
+        if (targetReached)
         {
-            dir = 1;
-        }
-        else
-        {
-            dir = -1;
+            // Start of a new ramp. Don't count the idle time before it.
+            lastTimeUS    = System::getSystemTimeUS();
+            targetReached = false;
         }
     }
 }
 
 float Filter::getFiltered()
 {
+    /*
+     * S-curve like in motion control: the speed changes with limited
+     * acceleration and never gets too high to brake in time for the target.
+     */
     if (!targetReached)
     {
         uint32_t currentTimeUS = System::getSystemTimeUS();
@@ -70,18 +63,31 @@ float Filter::getFiltered()
         {
             lastTimeUS = currentTimeUS;
             timestep /= 1000000.0f;
-            timestep *= dir;
-            float newValue = value * powf(*factor, timestep) + *constant * timestep;
-            if (dir * target > dir * newValue && dir * newValue > dir * value)
+
+            float distance = target - value;
+            if (distance * speed < 0.0f)
             {
-                value = newValue;
+                // Target is behind us. There's no inertia; just turn around.
+                speed = 0.0f;
+            }
+
+            // Highest speed that still allows to stop at the target: v^2 = 2*a*d
+            float newSpeed = Branchless::min(*maxSpeed, std::sqrt(2.0f * *maxAccel * std::abs(distance)));
+            newSpeed = (distance >= 0.0f) ? newSpeed : -newSpeed;
+
+            // Approach that speed with limited acceleration.
+            float maxChange = *maxAccel * timestep;
+            speed += Branchless::max(-maxChange, Branchless::min(maxChange, newSpeed - speed));
+
+            if (std::abs(distance) <= std::abs(speed) * timestep)
+            {
+                value = target;
+                speed = 0.0f;
+                targetReached = true;
             }
             else
             {
-                // Target reached, or the step didn't get closer to it (f.ex. NaN
-                // after a long pause, unsuitable factor or constant).
-                value = target;
-                targetReached = true;
+                value += speed * timestep;
             }
         }
     }

@@ -70,6 +70,40 @@ public:
     {
         return filteredFrequency.getTarget();
     };
+
+    // Speed and acceleration limits of the ramps, see Filter.h.
+    void setOntimeRampSpeed(float speed)
+    {
+        filteredOntimeUS.setMaxSpeed(speed);
+    };
+    float getOntimeRampSpeed()
+    {
+        return filteredOntimeUS.getMaxSpeed();
+    };
+    void setOntimeRampAccel(float accel)
+    {
+        filteredOntimeUS.setMaxAccel(accel);
+    };
+    float getOntimeRampAccel()
+    {
+        return filteredOntimeUS.getMaxAccel();
+    };
+    void setFrequencyRampSpeed(float speed)
+    {
+        filteredFrequency.setMaxSpeed(speed);
+    };
+    float getFrequencyRampSpeed()
+    {
+        return filteredFrequency.getMaxSpeed();
+    };
+    void setFrequencyRampAccel(float accel)
+    {
+        filteredFrequency.setMaxAccel(accel);
+    };
+    float getFrequencyRampAccel()
+    {
+        return filteredFrequency.getMaxAccel();
+    };
 private:
     // The period must stay well below the overflow of the 32bit timestamps
     // (see Coil::updateOutput). 0.001Hz = 1e9us < 2^30us.

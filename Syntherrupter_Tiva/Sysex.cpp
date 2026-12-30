@@ -67,10 +67,10 @@ bool Sysex::checkSysex(SysexMsg& msg)
         case 0x0022:
         case 0x0023:
         case 0x0024:
-        case 0x0040:
-        case 0x0041:
-        case 0x0044:
-        case 0x0045:
+        case 0x0046:
+        case 0x0047:
+        case 0x0048:
+        case 0x0049:
         case 0x0060:
         case 0x0061:
         case 0x0062:
@@ -197,10 +197,10 @@ bool Sysex::checkSysex(SysexMsg& msg)
             }
             break;
 
-        case 0x0040:
-        case 0x0041:
-        case 0x0044:
-        case 0x0045:
+        case 0x0046:
+        case 0x0047:
+        case 0x0048:
+        case 0x0049:
             if (msg.targetMSB == 0
                     || msg.targetMSB == MODE_SIMPLE
                     || msg.targetMSB == WILDCARD)
@@ -759,146 +759,143 @@ void Sysex::processSysex()
             }
             break;
 
-        case 0x0040: // (msb=s)[lsb=all coils], i32 ontime filter factor /1000
-            msg.value.f32 = msg.value.i32 / 1e3f;
-        case 0x2040:
-            if (msg.value.f32 > 0.0f || reading)
+        // 0x0040, 0x0041, 0x0044, 0x0045: deprecated, do not reuse.
+        case 0x0046: // (msb=s)[lsb=all coils], i32 max ontime change in us/s
+            msg.value.f32 = msg.value.i32;
+        case 0x2046:
+        {
+            uint32_t start = msg.targetLSB;
+            uint32_t end = msg.targetLSB + 1;
+            if (msg.targetLSB == WILDCARD)
             {
-                uint32_t start = msg.targetLSB;
-                uint32_t end = msg.targetLSB + 1;
-                if (msg.targetLSB == WILDCARD)
+                start = 0;
+                end = COIL_COUNT;
+            }
+            for (uint32_t i = start; i < end; i++)
+            {
+                if (reading)
                 {
-                    start = 0;
-                    end = COIL_COUNT;
-                }
-                for (uint32_t i = start; i < end; i++)
-                {
-                    if (reading)
+                    if (readFloat)
                     {
-                        if (readFloat)
-                        {
-                            msg.value.f32 = EEPROMSettings::coilData[i].simpleOntimeFF;
-                        }
-                        else
-                        {
-                            msg.value.ui32 = EEPROMSettings::coilData[i].simpleOntimeFF * 1e3f;
-                        }
-                        txMsg.data.targetLSB = i;
-                        txMsg.data.targetMSB = MODE_SIMPLE;
-                        sendSysex();
+                        msg.value.f32 = Coil::allCoils[i].simple.getOntimeRampSpeed();
                     }
                     else
                     {
-                        EEPROMSettings::coilData[i].simpleOntimeFF = msg.value.f32;
+                        msg.value.ui32 = Coil::allCoils[i].simple.getOntimeRampSpeed();
                     }
+                    txMsg.data.targetLSB = i;
+                    txMsg.data.targetMSB = MODE_SIMPLE;
+                    sendSysex();
+                }
+                else
+                {
+                    Coil::allCoils[i].simple.setOntimeRampSpeed(msg.value.f32);
                 }
             }
             break;
-        case 0x0041: // (msb=s)[lsb=all coils], i32 ontime filter constant /1000
-            msg.value.f32 = msg.value.i32 / 1e3f;
-        case 0x2041:
-            if (msg.value.f32 >= 0.0f || reading)
+        }
+        case 0x0047: // (msb=s)[lsb=all coils], i32 max ontime acceleration in us/s^2
+            msg.value.f32 = msg.value.i32;
+        case 0x2047:
+        {
+            uint32_t start = msg.targetLSB;
+            uint32_t end = msg.targetLSB + 1;
+            if (msg.targetLSB == WILDCARD)
             {
-                uint32_t start = msg.targetLSB;
-                uint32_t end = msg.targetLSB + 1;
-                if (msg.targetLSB == WILDCARD)
+                start = 0;
+                end = COIL_COUNT;
+            }
+            for (uint32_t i = start; i < end; i++)
+            {
+                if (reading)
                 {
-                    start = 0;
-                    end = COIL_COUNT;
-                }
-                for (uint32_t i = start; i < end; i++)
-                {
-                    if (reading)
+                    if (readFloat)
                     {
-                        if (readFloat)
-                        {
-                            msg.value.f32 = EEPROMSettings::coilData[i].simpleOntimeFC;
-                        }
-                        else
-                        {
-                            msg.value.ui32 = EEPROMSettings::coilData[i].simpleOntimeFC * 1e3f;
-                        }
-                        txMsg.data.targetLSB = i;
-                        txMsg.data.targetMSB = MODE_SIMPLE;
-                        sendSysex();
+                        msg.value.f32 = Coil::allCoils[i].simple.getOntimeRampAccel();
                     }
                     else
                     {
-                        EEPROMSettings::coilData[i].simpleOntimeFC = msg.value.f32;
+                        msg.value.ui32 = Coil::allCoils[i].simple.getOntimeRampAccel();
                     }
+                    txMsg.data.targetLSB = i;
+                    txMsg.data.targetMSB = MODE_SIMPLE;
+                    sendSysex();
+                }
+                else
+                {
+                    Coil::allCoils[i].simple.setOntimeRampAccel(msg.value.f32);
                 }
             }
             break;
-        case 0x0044: // (msb=s)[lsb=all coils], i32 BPS filter factor /1000
-            msg.value.f32 = msg.value.i32 / 1e3f;
-        case 0x2044:
-            if (msg.value.f32 > 0.0f || reading)
+        }
+        case 0x0048: // (msb=s)[lsb=all coils], i32 max BPS change in Hz/s
+            msg.value.f32 = msg.value.i32;
+        case 0x2048:
+        {
+            uint32_t start = msg.targetLSB;
+            uint32_t end = msg.targetLSB + 1;
+            if (msg.targetLSB == WILDCARD)
             {
-                uint32_t start = msg.targetLSB;
-                uint32_t end = msg.targetLSB + 1;
-                if (msg.targetLSB == WILDCARD)
+                start = 0;
+                end = COIL_COUNT;
+            }
+            for (uint32_t i = start; i < end; i++)
+            {
+                if (reading)
                 {
-                    start = 0;
-                    end = COIL_COUNT;
-                }
-                for (uint32_t i = start; i < end; i++)
-                {
-                    if (reading)
+                    if (readFloat)
                     {
-                        if (readFloat)
-                        {
-                            msg.value.f32 = EEPROMSettings::coilData[i].simpleBPSFF;
-                        }
-                        else
-                        {
-                            msg.value.ui32 = EEPROMSettings::coilData[i].simpleBPSFF * 1e3f;
-                        }
-                        txMsg.data.targetLSB = i;
-                        txMsg.data.targetMSB = MODE_SIMPLE;
-                        sendSysex();
+                        msg.value.f32 = Coil::allCoils[i].simple.getFrequencyRampSpeed();
                     }
                     else
                     {
-                        EEPROMSettings::coilData[i].simpleBPSFF = msg.value.f32;
+                        msg.value.ui32 = Coil::allCoils[i].simple.getFrequencyRampSpeed();
                     }
+                    txMsg.data.targetLSB = i;
+                    txMsg.data.targetMSB = MODE_SIMPLE;
+                    sendSysex();
+                }
+                else
+                {
+                    Coil::allCoils[i].simple.setFrequencyRampSpeed(msg.value.f32);
                 }
             }
             break;
-        case 0x0045: // (msb=s)[lsb=all coils], i32 BPS filter constant /1000
-            msg.value.f32 = msg.value.i32 / 1e3f;
-        case 0x2045:
-            if (msg.value.f32 >= 0.0f || reading)
+        }
+        case 0x0049: // (msb=s)[lsb=all coils], i32 max BPS acceleration in Hz/s^2
+            msg.value.f32 = msg.value.i32;
+        case 0x2049:
+        {
+            uint32_t start = msg.targetLSB;
+            uint32_t end = msg.targetLSB + 1;
+            if (msg.targetLSB == WILDCARD)
             {
-                uint32_t start = msg.targetLSB;
-                uint32_t end = msg.targetLSB + 1;
-                if (msg.targetLSB == WILDCARD)
+                start = 0;
+                end = COIL_COUNT;
+            }
+            for (uint32_t i = start; i < end; i++)
+            {
+                if (reading)
                 {
-                    start = 0;
-                    end = COIL_COUNT;
-                }
-                for (uint32_t i = start; i < end; i++)
-                {
-                    if (reading)
+                    if (readFloat)
                     {
-                        if (readFloat)
-                        {
-                            msg.value.f32 = EEPROMSettings::coilData[i].simpleBPSFC;
-                        }
-                        else
-                        {
-                            msg.value.ui32 = EEPROMSettings::coilData[i].simpleBPSFC * 1e3f;
-                        }
-                        txMsg.data.targetLSB = i;
-                        txMsg.data.targetMSB = MODE_SIMPLE;
-                        sendSysex();
+                        msg.value.f32 = Coil::allCoils[i].simple.getFrequencyRampAccel();
                     }
                     else
                     {
-                        EEPROMSettings::coilData[i].simpleBPSFC = msg.value.f32;
+                        msg.value.ui32 = Coil::allCoils[i].simple.getFrequencyRampAccel();
                     }
+                    txMsg.data.targetLSB = i;
+                    txMsg.data.targetMSB = MODE_SIMPLE;
+                    sendSysex();
+                }
+                else
+                {
+                    Coil::allCoils[i].simple.setFrequencyRampAccel(msg.value.f32);
                 }
             }
             break;
+        }
 
         case 0x0060: // (msb=ml)[lsb=coil], bf16 assigned MIDI channels
         {
