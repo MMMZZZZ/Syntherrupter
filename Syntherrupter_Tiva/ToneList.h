@@ -33,14 +33,13 @@ public:
 
     template<Owner owner> void updateTone(uint32_t index, Tone::Type type, uint32_t ontimeUS, uint32_t periodUS, uint32_t lowerFreq, uint32_t upperFreq);
     template<Owner owner> uint32_t getFreeTone();
-    void limit();
     void applyTimeOffsetUS(uint32_t offsetUS);
     void setMinOntimeUS(float minOntimeUS);
     void setMaxOntimeUS(float maxOntimeUS);
     void setMaxDuty(float maxDuty)
     {
         this->maxDuty = maxDuty;
-        limit();
+        limitNeeded = true;
     };
     uint32_t getActiveTones()
     {
@@ -52,6 +51,7 @@ public:
     };
     float getSignalDuty()
     {
+        limit();
         // When the last tone gets removed the duty limiter is not called
         // and thus signal duty not updated. This is only relevant for the
         // get methods.
@@ -59,6 +59,7 @@ public:
     };
     uint32_t getOntimesUS(Pulse* pulses, const uint32_t size, uint32_t nowUS, uint32_t endUS)
     {
+        limit();
         uint32_t index = 0;
         for (uint32_t toneNum = 0; toneNum < TONE_COUNT_TOTAL; toneNum++)
         {
@@ -93,11 +94,18 @@ public:
     static constexpr uint32_t MIDI_IDX_START   = LS_IDX_END;
     static constexpr uint32_t MIDI_IDX_END     = MIDI_IDX_START + TONE_COUNT_MIDI;
 private:
+    void limit();
+    float clampOntimeUS(uint32_t ontimeUS)
+    {
+        return Branchless::min(ontimeUS, (uint32_t) maxOntimeUS);
+    };
+
     uint32_t minOntimeUS    = 0;
     float maxOntimeUS    = 10;
     float maxDuty        = 0.01f;
     float signalDuty     = 0.0f;
     uint32_t activeTones = 0;
+    bool limitNeeded     = true;
     Tone tonelist[TONE_COUNT_TOTAL];
 };
 

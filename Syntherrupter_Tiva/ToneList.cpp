@@ -25,7 +25,7 @@ void ToneList::setMinOntimeUS(float minOntimeUS)
         // Zero for inactive tones (see limit()).
         tonelist[toneNum].minDuty = ((bool) tonelist[toneNum].ontimeUS) * minOntimeUS / tonelist[toneNum].periodUS;
     }
-    limit();
+    limitNeeded = true;
 };
 
 
@@ -34,10 +34,10 @@ void ToneList::setMaxOntimeUS(float maxOntimeUS)
     this->maxOntimeUS = maxOntimeUS;
     for (uint32_t toneNum = 0; toneNum < TONE_COUNT_TOTAL; toneNum++)
     {
-        tonelist[toneNum].ontimeUS = Branchless::min(tonelist[toneNum].ontimeUS, (uint32_t)maxOntimeUS);
-        tonelist[toneNum].duty = (float) tonelist[toneNum].ontimeUS / tonelist[toneNum].periodUS;
+        // Keep the requested ontime such that a higher limit can restore it.
+        tonelist[toneNum].duty = clampOntimeUS(tonelist[toneNum].ontimeUS) / tonelist[toneNum].periodUS;
     }
-    limit();
+    limitNeeded = true;
 };
 
 
@@ -64,7 +64,6 @@ template<ToneList::Owner owner> void ToneList::updateTone(uint32_t index, Tone::
     auto& tone = tonelist[index];
 
     bool newDuty = false;
-    ontimeUS = Branchless::min(ontimeUS, (uint32_t)maxOntimeUS);
     if (ontimeUS != tone.ontimeUS)
     {
         newDuty = true;
@@ -79,7 +78,6 @@ template<ToneList::Owner owner> void ToneList::updateTone(uint32_t index, Tone::
             activeTones--;
         }
         tone.ontimeUS = ontimeUS;
-        tone.limitedOntimeUS = ontimeUS;
     }
     if (type != tone.type)
     {
@@ -117,9 +115,9 @@ template<ToneList::Owner owner> void ToneList::updateTone(uint32_t index, Tone::
     }
     if (newDuty)
     {
-        tone.duty    = float(tone.ontimeUS) / float(tone.periodUS);
+        tone.duty    = clampOntimeUS(tone.ontimeUS) / float(tone.periodUS);
         tone.minDuty = ((bool) tone.ontimeUS) * float(this->minOntimeUS) / float(tone.periodUS);
-        limit();
+        limitNeeded = true;
     }
 }
 // cpp must explicitly include all template instantiations
@@ -161,6 +159,14 @@ template uint32_t ToneList::getFreeTone<ToneList::Owner::MIDI_LIVE>();
 
 void ToneList::limit()
 {
+    // The result is only needed when the next pulses are loaded. Hence all tone
+    // and limit changes since then can be handled at once.
+    if (!limitNeeded)
+    {
+        return;
+    }
+    limitNeeded = false;
+
     float unlimitedDuty = 0.0f;
     float minimumDuty   = 0.0f;
     uint32_t ontimeOffsetUS = minOntimeUS;
@@ -193,7 +199,7 @@ void ToneList::limit()
     unlimitedDuty = signalDuty / unlimitedDuty;
     for (uint32_t toneNum = 0; toneNum < TONE_COUNT_TOTAL; toneNum++)
     {
-        tonelist[toneNum].limitedOntimeUS = ((bool) tonelist[toneNum].ontimeUS) * ontimeOffsetUS + tonelist[toneNum].ontimeUS * unlimitedDuty;
+        tonelist[toneNum].limitedOntimeUS = ((bool) tonelist[toneNum].ontimeUS) * ontimeOffsetUS + clampOntimeUS(tonelist[toneNum].ontimeUS) * unlimitedDuty;
     }
 }
 

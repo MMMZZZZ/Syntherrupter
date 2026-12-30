@@ -73,8 +73,8 @@ public:
     bool     isNew           = true;
     float    duty            = 0.0f;
     float    minDuty         = 0.0f;
-    uint32_t ontimeUS        = 0;
-    uint32_t limitedOntimeUS = 0;
+    uint32_t ontimeUS        = 0; // As requested by the owner of the tone.
+    uint32_t limitedOntimeUS = 0; // After applying all limits (see ToneList::limit).
     uint32_t periodUS        = 1000000;
     uint32_t nextFireUS      = 0;
     enum class Type {dflt, rand} type = Type::dflt;
