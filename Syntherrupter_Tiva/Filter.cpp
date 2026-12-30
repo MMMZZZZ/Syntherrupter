@@ -71,10 +71,16 @@ float Filter::getFiltered()
             lastTimeUS = currentTimeUS;
             timestep /= 1000000.0f;
             timestep *= dir;
-            value = value * powf(*factor, timestep) + *constant * timestep;
-            if ((dir > 0 && value >= this->target) || (dir < 0 && value <= this->target))
+            float newValue = value * powf(*factor, timestep) + *constant * timestep;
+            if (dir * target > dir * newValue && dir * newValue > dir * value)
             {
-                value = this->target;
+                value = newValue;
+            }
+            else
+            {
+                // Target reached, or the step didn't get closer to it (f.ex. NaN
+                // after a long pause, unsuitable factor or constant).
+                value = target;
                 targetReached = true;
             }
         }
